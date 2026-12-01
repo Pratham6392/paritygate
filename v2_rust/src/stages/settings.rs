@@ -44,6 +44,7 @@ async fn resolve_tools<T: ToolConfigSource>(names: &[String], tool_config: &T) -
         .iter()
         .map(|name| {
             let description = c::static_tool_description(name)
+                .filter(|description| !description.is_empty())
                 .or_else(|| dynamic.get(name).map(String::as_str))
                 .filter(|description| !description.is_empty())
                 .ok_or_else(|| GatewayError::upstream("tool_config_invalid", format!("tool config has no description for {name}")))?;

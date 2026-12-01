@@ -1,0 +1,68 @@
+{
+  "name": "quirk_no_caching_keeps_system_whitespace",
+  "description": "fp_36d7af5255: the system prompt is rstripped (Python whitespace rules) ONLY when prompt_caching is true.",
+  "request": {
+    "system": "Be brief. \t\u001f\n ",
+    "prompt_caching": false,
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi"
+      }
+    ]
+  },
+  "llm_reply": "Hi.",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": "Hi."
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [],
+      "warnings": [],
+      "usage": {
+        "input_tokens": 21,
+        "output_tokens": 1,
+        "cost_microdollars": 39
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 0
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<system>Be brief. \t\u001f\n </system>\n<turn role=\"user\">hi</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 21
+      },
+      "output_parse": {
+        "text": "Hi.",
+        "thinking": null,
+        "tool_calls": [],
+        "warnings": [],
+        "output_tokens": 1,
+        "cost_microdollars": 39
+      }
+    }
+  }
+}

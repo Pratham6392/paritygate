@@ -6,15 +6,19 @@ use crate::contract as c;
 use crate::pricing::count_tokens;
 use crate::stages::settings::ResolvedSettings;
 use crate::stages::validate::ValidatedRequest;
+use crate::text::py_rstrip;
 
-fn render_system(system: &str) -> String {
-    format!("<system>{system}</system>")
+fn render_system(system: &str, prompt_caching: bool) -> String {
+    // v1 legacy rule, kept for parity: trailing whitespace is stripped ONLY when caching,
+    // using Python's whitespace set (which includes U+001C..U+001F).
+    let text = if prompt_caching { py_rstrip(system) } else { system };
+    format!("<system>{text}</system>")
 }
 
 pub fn build_prompt(request: &ValidatedRequest, settings: &ResolvedSettings) -> String {
     let mut lines: Vec<String> = Vec::new();
     if let Some(system) = &request.system {
-        lines.push(render_system(system));
+        lines.push(render_system(system, settings.prompt_caching));
     }
     if !settings.tools.is_empty() {
         lines.push("<tools>".to_owned());
