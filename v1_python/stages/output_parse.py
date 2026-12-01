@@ -65,7 +65,7 @@ def _parse_tool_call(body: str, allowed_names: set[str]) -> ToolCall | str:
     if name not in allowed_names:
         return WARNING_UNREQUESTED_TOOL_CALL
     # Legacy quirk, kept on purpose: json.dumps defaults to ensure_ascii=True,
-    # so "🔥" is emitted as "🔥".
+    # so "🔥" is emitted as "\ud83d\udd25".
     return ToolCall(name=name, arguments=json.dumps(arguments, separators=(",", ":")))
 
 

@@ -72,7 +72,7 @@ rotate-tool-config: ## Rotate the web_search description (catches hardcoding)
 bench: ## Benchmark v1 vs v2 latency/CPU on the live endpoint
 	$(PY) -m tools.bench
 
-reset: ## Clear parity history and the billing ledger (services keep running)
+reset: ## Clear parity comparison history (services keep running)
 	@curl -sf -X POST http://127.0.0.1:8000/api/reset >/dev/null && echo "parity history cleared" || echo "proxy not running"
 
 clean: down ## Stop services and delete local data, logs and build output

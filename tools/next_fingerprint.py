@@ -17,7 +17,8 @@ from pathlib import Path
 from proxy.config import DEFAULT_DB_PATH
 from proxy.store import ParityStore
 
-DEFAULT_WINDOW_S = 300
+# Short on purpose: after `make restart-v2`, a fixed fingerprint should leave the brief within a minute.
+DEFAULT_WINDOW_S = 60
 TOP_LIFT_TAGS = 5
 MIN_LIFT = 1.2
 PERCENT = 100
@@ -62,6 +63,7 @@ def build_brief(store: ParityStore, window_s: int, rank: int) -> str | None:
         f"- section: {fp['section']}",
         f"- kind:    {fp['kind']}",
         f"- smallest first_diff_index: {fp['min_first_diff_index']}, average length_delta: {fp['avg_length_delta']}",
+        f"- last seen: {time.time() - fp['last_seen']:.0f}s ago",
         "",
         "Feature tags over-represented in these mismatches:",
         *tags,

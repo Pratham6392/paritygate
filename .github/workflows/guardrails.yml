@@ -1,0 +1,36 @@
+# The ratchet. Stops two ways an agent (or a person) can "pass" without real parity:
+#   1. editing a recorded golden case instead of fixing v2
+#   2. changing v1 without porting the change to v2
+# Each check has a label-based override that only a human with triage rights can apply.
+name: guardrails
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  ratchet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Golden cases are append-only
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PARITYGATE_ALLOW_GOLDEN_EDITS: ${{ contains(github.event.pull_request.labels.*.name, 'golden-update-approved') && '1' || '' }}
+        run: python ci/check_locked_golden.py --base "origin/$BASE_REF"
+
+      - name: v1 changes ship with a v2 change
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PARITYGATE_ALLOW_V1_ONLY: ${{ contains(github.event.pull_request.labels.*.name, 'v1-only-change') && '1' || '' }}
+        run: python ci/check_dual_change.py --base "origin/$BASE_REF"

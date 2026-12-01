@@ -1,0 +1,56 @@
+# Tests + the parity gate: v2 must match v1 on every golden case AND on live shadow traffic.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: v2_rust
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Python tests (v1 stages, golden replay, verifier)
+        run: python -m pytest
+
+      - name: Rust tests (v2 against every golden case)
+        run: cargo test --release --manifest-path v2_rust/Cargo.toml
+
+      - name: Start services
+        run: |
+          cargo build --release --manifest-path v2_rust/Cargo.toml
+          python -m tools.devctl up
+
+      - name: Inner loop — golden cases through both live services
+        run: python -m tools.check_parity
+
+      - name: Parity gate — live shadow traffic must be at 100%
+        run: |
+          python -m traffic.generator --duration 30 --rps 20 --seed 1
+          curl -sf -X POST http://127.0.0.1:8003/internal/tool-config/rotate
+          python -m traffic.generator --duration 15 --rps 20 --seed 2
+          python -m tools.parity_gate --min-parity 100 --min-compared 500 --window 120
+
+      - name: Service logs
+        if: failure()
+        run: python -m tools.devctl logs -n 80
