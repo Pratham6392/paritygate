@@ -1,0 +1,79 @@
+{
+  "name": "quirk_tool_config_is_fetched_not_hardcoded",
+  "description": "fp_e76ab7ad15: the web_search description must come from GET /internal/tool-config on every request. This fixture uses a description no implementation could have hardcoded.",
+  "request": {
+    "tools": [
+      "web_search",
+      "calculator"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "search then add"
+      }
+    ]
+  },
+  "llm_reply": "Searching now.",
+  "tool_config": {
+    "web_search": "Fixture-only description 7f3a: if you see this in a prompt, it was fetched."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": "Searching now."
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [],
+      "warnings": [],
+      "usage": {
+        "input_tokens": 61,
+        "output_tokens": 4,
+        "cost_microdollars": 122
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 2
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [
+          {
+            "name": "web_search",
+            "description": "Fixture-only description 7f3a: if you see this in a prompt, it was fetched."
+          },
+          {
+            "name": "calculator",
+            "description": "Evaluates an arithmetic expression and returns the result."
+          }
+        ],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<tools>\n- web_search: Fixture-only description 7f3a: if you see this in a prompt, it was fetched.\n- calculator: Evaluates an arithmetic expression and returns the result.\n</tools>\n<turn role=\"user\">search then add</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 61
+      },
+      "output_parse": {
+        "text": "Searching now.",
+        "thinking": null,
+        "tool_calls": [],
+        "warnings": [],
+        "output_tokens": 4,
+        "cost_microdollars": 122
+      }
+    }
+  }
+}
