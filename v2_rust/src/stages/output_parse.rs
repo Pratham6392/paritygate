@@ -6,6 +6,7 @@ use regex::Regex;
 use serde_json::{json, Value};
 
 use crate::pricing::{cost_microdollars, count_tokens};
+use crate::py_json::dumps_compact;
 use crate::stages::settings::ResolvedSettings;
 use crate::strict_json::parse_strict;
 use crate::text::py_strip;
@@ -59,8 +60,8 @@ fn parse_tool_call(body: &str, allowed: &[&str]) -> Result<ToolCall, &'static st
     if !allowed.contains(&name) {
         return Err(WARNING_UNREQUESTED_TOOL_CALL);
     }
-    let arguments = serde_json::to_string(arguments).expect("a JSON value always serializes");
-    Ok(ToolCall { name: name.to_owned(), arguments })
+    // Byte-exact with v1's json.dumps: ASCII-only escapes and Python float repr.
+    Ok(ToolCall { name: name.to_owned(), arguments: dumps_compact(arguments) })
 }
 
 fn extract_tool_calls(reply: &str, allowed: &[&str], warnings: &mut Vec<&'static str>) -> Vec<ToolCall> {

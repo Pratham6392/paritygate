@@ -8,6 +8,7 @@ pub mod contract;
 pub mod errors;
 pub mod pipeline;
 pub mod pricing;
+pub mod py_json;
 pub mod replay;
 pub mod routes;
 pub mod stages;

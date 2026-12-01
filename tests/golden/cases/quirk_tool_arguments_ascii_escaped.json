@@ -1,0 +1,84 @@
+{
+  "name": "quirk_tool_arguments_ascii_escaped",
+  "description": "fp_89a6529990: v1 re-serializes tool arguments with json.dumps(separators=(',', ':')) and ensure_ascii=True: non-ASCII and DEL become \\uXXXX, floats use Python repr.",
+  "request": {
+    "tools": [
+      "web_search"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "fire 🔥 news in café"
+      }
+    ]
+  },
+  "llm_reply": "<tool_call>{\"name\": \"web_search\", \"arguments\": {\"query\": \"fire 🔥 café \\\"x\\\" \\\\ /\\n\\t\\u0001\\u007f\", \"top_k\": 3, \"boost\": 1e16, \"decay\": 2.5e-7, \"ratio\": 3.0, \"ü\": [null, true]}}</tool_call>",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": ""
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": "{\"query\":\"fire \\ud83d\\udd25 caf\\u00e9 \\\"x\\\" \\\\ /\\n\\t\\u0001\\u007f\",\"top_k\":3,\"boost\":1e+16,\"decay\":2.5e-07,\"ratio\":3.0,\"\\u00fc\":[null,true]}"
+        }
+      ],
+      "warnings": [],
+      "usage": {
+        "input_tokens": 44,
+        "output_tokens": 47,
+        "cost_microdollars": 418
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 1
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [
+          {
+            "name": "web_search",
+            "description": "Searches the public web and returns the top results with titles and URLs."
+          }
+        ],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<tools>\n- web_search: Searches the public web and returns the top results with titles and URLs.\n</tools>\n<turn role=\"user\">fire 🔥 news in café</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 44
+      },
+      "output_parse": {
+        "text": "",
+        "thinking": null,
+        "tool_calls": [
+          {
+            "name": "web_search",
+            "arguments": "{\"query\":\"fire \\ud83d\\udd25 caf\\u00e9 \\\"x\\\" \\\\ /\\n\\t\\u0001\\u007f\",\"top_k\":3,\"boost\":1e+16,\"decay\":2.5e-07,\"ratio\":3.0,\"\\u00fc\":[null,true]}"
+          }
+        ],
+        "warnings": [],
+        "output_tokens": 47,
+        "cost_microdollars": 418
+      }
+    }
+  }
+}

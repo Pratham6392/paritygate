@@ -75,7 +75,11 @@ async fn check_case(path: &PathBuf) -> Option<String> {
     )
     .await;
     let actual = serde_json::json!({"status": outcome.status, "body": outcome.body, "checkpoints": outcome.checkpoints});
-    first_difference(expected, &actual, "").map(|diff| format!("{name}: {diff}"))
+    // Checkpoints first (in pipeline order) so a failure names the earliest stage that diverged.
+    ["checkpoints", "status", "body"]
+        .iter()
+        .find_map(|key| first_difference(&expected[*key], &actual[*key], &format!(".{key}")))
+        .map(|diff| format!("{name}: {diff}"))
 }
 
 #[tokio::test]
