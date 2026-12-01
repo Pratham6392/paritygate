@@ -202,7 +202,7 @@ function renderNonCompared(rows) {
     rows.map((r) => `<tr><td>${escapeHtml(r.outcome)}</td><td><code>${escapeHtml(r.detail ?? "–")}</code></td><td class="num">${fmtInt(r.count)}</td></tr>`).join("") + "</tbody>";
 }
 
-function renderChart(points) {
+function renderChart(points, bucketS) {
   const svg = $("chart");
   const width = svg.clientWidth || 600, height = svg.clientHeight || 220;
   const plotW = width - CHART_PAD.left - CHART_PAD.right, plotH = height - CHART_PAD.top - CHART_PAD.bottom;
@@ -217,12 +217,20 @@ function renderChart(points) {
   }
   const t0 = points[0].bucket_start, t1 = Math.max(points[points.length - 1].bucket_start, t0 + 1);
   const x = (t) => CHART_PAD.left + (plotW * (t - t0)) / (t1 - t0);
-  const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.bucket_start).toFixed(1)},${y(p.parity_pct).toFixed(1)}`).join(" ");
+  // Start a new segment after an empty bucket so idle periods show as gaps, not invented data.
+  const path = points.map((p, i) => {
+    const gap = i === 0 || p.bucket_start - points[i - 1].bucket_start > bucketS;
+    return `${gap ? "M" : "L"}${x(p.bucket_start).toFixed(1)},${y(p.parity_pct).toFixed(1)}`;
+  }).join(" ");
+  const isolated = points.filter((p, i) =>
+    (i === 0 || p.bucket_start - points[i - 1].bucket_start > bucketS) &&
+    (i === points.length - 1 || points[i + 1].bucket_start - p.bucket_start > bucketS));
+  const dots = isolated.map((p) => `<circle cx="${x(p.bucket_start)}" cy="${y(p.parity_pct)}" r="4" fill="var(--series-1)"/>`).join("");
   const last = points[points.length - 1];
   svg.innerHTML = grid +
     `<g class="axis"><text x="${CHART_PAD.left}" y="${height - 6}">${fmtTime(t0)}</text>
        <text x="${width - CHART_PAD.right}" y="${height - 6}" text-anchor="end">${fmtTime(last.bucket_start)}</text></g>
-     <path d="${path}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>
+     <path d="${path}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>${dots}
      <circle cx="${x(last.bucket_start)}" cy="${y(last.parity_pct)}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>
      <line id="crosshair" y1="${CHART_PAD.top}" y2="${CHART_PAD.top + plotH}" stroke="var(--text-muted)" stroke-width="1" visibility="hidden"/>
      <rect x="${CHART_PAD.left}" y="${CHART_PAD.top}" width="${plotW}" height="${plotH}" fill="transparent" id="hit"/>`;
@@ -253,7 +261,7 @@ async function refresh() {
     const data = await response.json();
     $("banner").style.display = "none";
     renderTiles(data);
-    renderChart(data.timeline);
+    renderChart(data.timeline, data.timeline_bucket_s);
     renderFingerprints(data.top_fingerprints);
     renderTags(data.tag_breakdown);
     renderNonCompared(data.non_compared);
