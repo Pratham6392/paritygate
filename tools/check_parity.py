@@ -23,7 +23,7 @@ from typing import Any
 import httpx
 
 from proxy.shadow import ShadowError, build_replay_envelope, replay
-from proxy.verifier import Divergence, RunSnapshot, first_divergence, value_at
+from proxy.verifier import ABSENT, Divergence, RunSnapshot, first_divergence, value_at
 from tools.golden import GOLDEN_REQUEST_ID, GoldenCase, GoldenCaseError, case_paths, load_case
 
 DEFAULT_V1_URL = os.environ.get("PARITYGATE_V1_URL", "http://127.0.0.1:8001")
@@ -34,6 +34,8 @@ MS_PER_S = 1000
 
 
 def _excerpt(value: Any, index: int) -> str:
+    if value is ABSENT:
+        return "<absent>"
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     start = max(0, index - CONTEXT_CHARS)
     snippet = text[start : index + CONTEXT_CHARS]

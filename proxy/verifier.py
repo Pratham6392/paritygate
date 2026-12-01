@@ -66,6 +66,8 @@ class _Absent:
 
 
 _ABSENT = _Absent()
+# Public name for callers of value_at(): returned when one side has no value at that location.
+ABSENT = _ABSENT
 
 
 def json_type(value: Any) -> str:

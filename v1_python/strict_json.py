@@ -46,12 +46,21 @@ def _parse_int(literal: str) -> int | float:
     return _parse_float(literal)
 
 
-def _depth(value: Any) -> int:
-    if isinstance(value, list):
-        return 1 + max((_depth(item) for item in value), default=0)
-    if isinstance(value, dict):
-        return 1 + max((_depth(item) for item in value.values()), default=0)
-    return 0
+def _exceeds_depth(value: Any, limit: int) -> bool:
+    """True when arrays/objects nest deeper than `limit`.
+
+    Iterative on purpose: json.loads accepts nesting far deeper than Python's
+    recursion limit, so a recursive walk would crash on hostile input.
+    """
+    stack = [(value, 0)]
+    while stack:
+        node, level = stack.pop()
+        if isinstance(node, (list, dict)):
+            level += 1
+            if level > limit:
+                return True
+            stack.extend((child, level) for child in (node.values() if isinstance(node, dict) else node))
+    return False
 
 
 def _contains_lone_surrogate(value: Any) -> bool:
@@ -73,7 +82,7 @@ def loads_strict(raw: bytes | str) -> Any:
         raise
     except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise InvalidJson(str(exc)) from exc
-    if _depth(value) > MAX_JSON_DEPTH:
+    if _exceeds_depth(value, MAX_JSON_DEPTH):
         raise InvalidJson(f"nesting deeper than {MAX_JSON_DEPTH} levels")
     if _contains_lone_surrogate(value):
         raise InvalidJson("string contains a lone UTF-16 surrogate")

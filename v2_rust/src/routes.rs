@@ -20,8 +20,11 @@ use crate::replay::parse_replay_envelope;
 use crate::upstream::{FixedCompletionSource, HttpCompletionSource, HttpToolConfigSource};
 
 const SERVICE_NAME: &str = "v2_rust";
-/// Transport limit; the contract's own MAX_BODY_BYTES check happens in validate.
-const TRANSPORT_BODY_LIMIT: usize = 4 * c::MAX_BODY_BYTES;
+/// Transport limit, deliberately far above the contract's MAX_BODY_BYTES (enforced in
+/// validate, so oversized bodies still get v1's JSON `payload_too_large`). It must also fit
+/// a replay envelope: the proxy shadows bodies up to its own cap (at most 2 MiB, see
+/// proxy/config.py MAX_SHADOWABLE_BODY_BYTES), and base64 inflates them by 4/3.
+const TRANSPORT_BODY_LIMIT: usize = 4 * 1024 * 1024;
 
 pub struct AppState {
     pub tool_config: HttpToolConfigSource,

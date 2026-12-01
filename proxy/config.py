@@ -13,6 +13,9 @@ DEFAULT_PRIMARY_TIMEOUT_S = 10.0
 DEFAULT_SHADOW_TIMEOUT_S = 5.0
 DEFAULT_MAX_INFLIGHT_SHADOW = 64
 DEFAULT_MAX_BODY_BYTES = 1024 * 1024
+# Largest body the proxy may accept and still shadow: the replay envelope (base64, 4/3
+# larger) must fit v2's 4 MiB transport limit (v2_rust/src/routes.rs TRANSPORT_BODY_LIMIT).
+MAX_SHADOWABLE_BODY_BYTES = 2 * 1024 * 1024
 
 
 def _env_positive(env: Mapping[str, str], name: str, default: float, cast: type = float) -> Any:
@@ -37,6 +40,13 @@ class ProxyConfig:
     shadow_timeout_s: float
     max_inflight_shadow: int
     max_body_bytes: int
+
+    def __post_init__(self) -> None:
+        if self.max_body_bytes > MAX_SHADOWABLE_BODY_BYTES:
+            raise ValueError(
+                f"PARITYGATE_PROXY_MAX_BODY_BYTES={self.max_body_bytes} exceeds {MAX_SHADOWABLE_BODY_BYTES}: "
+                "larger bodies could not be replayed to v2"
+            )
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> "ProxyConfig":

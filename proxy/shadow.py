@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import logging
+import re
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -33,6 +34,17 @@ REPLAY_PATH = "/internal/replay"
 HTTP_OK = 200
 FIRST_SERVER_ERROR = 500
 MS_PER_S = 1000
+# Error codes are echoed into stored details only if they look like schema codes, never free text.
+_SAFE_ERROR_CODE = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
+
+
+def server_error_detail(body: Any) -> str:
+    """`v2_server_error:<code>` when the body carries a well-formed error code, else a generic detail."""
+    error = body.get("error") if isinstance(body, dict) else None
+    code = error.get("code") if isinstance(error, dict) else None
+    if isinstance(code, str) and _SAFE_ERROR_CODE.match(code):
+        return f"v2_server_error:{code}"
+    return "v2_server_error"
 
 
 @dataclass(frozen=True)
@@ -148,6 +160,13 @@ class ShadowRunner:
         except ShadowError as error:
             return Comparison(OUTCOME_SHADOW_ERROR, detail=error.detail, **base)
         v2_latency_ms = (time.perf_counter() - started) * MS_PER_S
+        if v2.status >= FIRST_SERVER_ERROR:
+            # A dependency failed during replay (e.g. tool-config blipped). That says nothing about
+            # port correctness, so it is not a parity mismatch — but parity_gate still fails on it.
+            return Comparison(
+                OUTCOME_SHADOW_ERROR, detail=server_error_detail(v2.body), v2_status=v2.status,
+                v2_latency_ms=v2_latency_ms, **base,
+            )
 
         divergence = first_divergence(exchange.v1, v2)
         outcome = OUTCOME_MISMATCH if divergence else OUTCOME_MATCH
