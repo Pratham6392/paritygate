@@ -26,6 +26,15 @@ pub struct ResolvedSettings {
     pub user_id: String,
 }
 
+fn resolve_max_tokens(requested: Option<i64>, thinking_mode: bool) -> i64 {
+    let max_tokens = requested.unwrap_or(c::DEFAULT_MAX_TOKENS);
+    // v1 legacy rule, kept for parity: no error, the budget is silently raised.
+    if thinking_mode && max_tokens < c::THINKING_MIN_MAX_TOKENS {
+        return c::THINKING_BUMPED_MAX_TOKENS;
+    }
+    max_tokens
+}
+
 fn resolve_tools(names: &[String]) -> Result<Vec<ToolSpec>, GatewayError> {
     names
         .iter()
@@ -42,11 +51,12 @@ pub async fn resolve_settings<T: ToolConfigSource>(
     request: &ValidatedRequest,
     _tool_config: &T,
 ) -> Result<ResolvedSettings, GatewayError> {
+    let thinking_mode = request.thinking_mode == Some(true);
     Ok(ResolvedSettings {
         model: request.model.clone().unwrap_or_else(|| c::DEFAULT_MODEL.to_owned()),
-        max_tokens: request.max_tokens.unwrap_or(c::DEFAULT_MAX_TOKENS),
+        max_tokens: resolve_max_tokens(request.max_tokens, thinking_mode),
         temperature: request.temperature.unwrap_or(c::DEFAULT_TEMPERATURE),
-        thinking_mode: request.thinking_mode == Some(true),
+        thinking_mode,
         prompt_caching: request.prompt_caching == Some(true),
         tools: resolve_tools(&request.tools)?,
         user_id: request.user_id.clone().unwrap_or_else(|| c::ANONYMOUS_USER_ID.to_owned()),

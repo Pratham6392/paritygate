@@ -26,6 +26,10 @@ pub const DEFAULT_TEMPERATURE: f64 = 1.0;
 pub const MIN_TEMPERATURE: f64 = 0.0;
 pub const MAX_TEMPERATURE: f64 = 2.0;
 
+/// Legacy rule: thinking needs headroom, so tiny budgets are silently raised.
+pub const THINKING_MIN_MAX_TOKENS: i64 = 100;
+pub const THINKING_BUMPED_MAX_TOKENS: i64 = 150;
+
 pub const ANONYMOUS_USER_ID: &str = "anonymous";
 
 pub const KNOWN_TOOLS: &[&str] = &["web_search", "calculator"];
