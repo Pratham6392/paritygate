@@ -1,0 +1,67 @@
+{
+  "name": "basic_temperature_integer",
+  "description": "Integer temperature is normalized to a float.",
+  "request": {
+    "temperature": 1,
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi"
+      }
+    ]
+  },
+  "llm_reply": "Hello.",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": "Hello."
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [],
+      "warnings": [],
+      "usage": {
+        "input_tokens": 13,
+        "output_tokens": 2,
+        "cost_microdollars": 34
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 0
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<turn role=\"user\">hi</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 13
+      },
+      "output_parse": {
+        "text": "Hello.",
+        "thinking": null,
+        "tool_calls": [],
+        "warnings": [],
+        "output_tokens": 2,
+        "cost_microdollars": 34
+      }
+    }
+  }
+}

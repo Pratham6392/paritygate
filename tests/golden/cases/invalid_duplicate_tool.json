@@ -1,0 +1,39 @@
+{
+  "name": "invalid_duplicate_tool",
+  "description": "Duplicate tools are rejected.",
+  "request": {
+    "tools": [
+      "calculator",
+      "calculator"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi"
+      }
+    ]
+  },
+  "llm_reply": null,
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 400,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "code": "duplicate_tool",
+        "field": "tools[1]",
+        "message": "tools[1] duplicates an earlier tool"
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": false,
+        "code": "duplicate_tool",
+        "field": "tools[1]"
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "name": "basic_malformed_tool_call",
+  "description": "Unparseable tool call JSON is dropped with a warning.",
+  "request": {
+    "tools": [
+      "calculator"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "compute"
+      }
+    ]
+  },
+  "llm_reply": "Sure.<tool_call>{\"name\": \"calculator\", \"argu</tool_call>",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": "Sure."
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [],
+      "warnings": [
+        "malformed_tool_call"
+      ],
+      "usage": {
+        "input_tokens": 37,
+        "output_tokens": 14,
+        "cost_microdollars": 160
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 1
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [
+          {
+            "name": "calculator",
+            "description": "Evaluates an arithmetic expression and returns the result."
+          }
+        ],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<tools>\n- calculator: Evaluates an arithmetic expression and returns the result.\n</tools>\n<turn role=\"user\">compute</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 37
+      },
+      "output_parse": {
+        "text": "Sure.",
+        "thinking": null,
+        "tool_calls": [],
+        "warnings": [
+          "malformed_tool_call"
+        ],
+        "output_tokens": 14,
+        "cost_microdollars": 160
+      }
+    }
+  }
+}

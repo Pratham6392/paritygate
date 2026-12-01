@@ -1,0 +1,67 @@
+{
+  "name": "basic_large_model",
+  "description": "pg-large pricing.",
+  "request": {
+    "model": "pg-large",
+    "messages": [
+      {
+        "role": "user",
+        "content": "write a haiku about ledgers"
+      }
+    ]
+  },
+  "llm_reply": "Rows of quiet sums / each request a careful line / the ledger stays true",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-large",
+      "content": [
+        {
+          "type": "text",
+          "text": "Rows of quiet sums / each request a careful line / the ledger stays true"
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [],
+      "warnings": [],
+      "usage": {
+        "input_tokens": 19,
+        "output_tokens": 18,
+        "cost_microdollars": 490
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 0
+      },
+      "settings": {
+        "model": "pg-large",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<turn role=\"user\">write a haiku about ledgers</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 19
+      },
+      "output_parse": {
+        "text": "Rows of quiet sums / each request a careful line / the ledger stays true",
+        "thinking": null,
+        "tool_calls": [],
+        "warnings": [],
+        "output_tokens": 18,
+        "cost_microdollars": 490
+      }
+    }
+  }
+}

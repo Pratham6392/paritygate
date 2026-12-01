@@ -1,0 +1,28 @@
+{
+  "name": "invalid_nan_literal",
+  "description": "NaN is not JSON even though Python accepts it.",
+  "raw_request": "{\"messages\": [{\"role\": \"user\", \"content\": \"hi\"}], \"temperature\": NaN}",
+  "llm_reply": null,
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 400,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "code": "invalid_json",
+        "field": "$",
+        "message": "request body is not valid JSON"
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": false,
+        "code": "invalid_json",
+        "field": "$"
+      }
+    }
+  }
+}

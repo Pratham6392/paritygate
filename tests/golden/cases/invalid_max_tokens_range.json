@@ -1,0 +1,36 @@
+{
+  "name": "invalid_max_tokens_range",
+  "description": "max_tokens below minimum.",
+  "request": {
+    "max_tokens": 0,
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi"
+      }
+    ]
+  },
+  "llm_reply": null,
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 400,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "code": "out_of_range",
+        "field": "max_tokens",
+        "message": "max_tokens must be between 1 and 4096"
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": false,
+        "code": "out_of_range",
+        "field": "max_tokens"
+      }
+    }
+  }
+}

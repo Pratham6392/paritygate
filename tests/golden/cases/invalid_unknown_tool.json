@@ -1,0 +1,38 @@
+{
+  "name": "invalid_unknown_tool",
+  "description": "Unknown tool names are rejected.",
+  "request": {
+    "tools": [
+      "teleport"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi"
+      }
+    ]
+  },
+  "llm_reply": null,
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 400,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "code": "unknown_tool",
+        "field": "tools[0]",
+        "message": "tools[0] is not a known tool"
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": false,
+        "code": "unknown_tool",
+        "field": "tools[0]"
+      }
+    }
+  }
+}

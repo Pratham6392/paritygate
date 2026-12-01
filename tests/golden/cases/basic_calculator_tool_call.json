@@ -1,0 +1,84 @@
+{
+  "name": "basic_calculator_tool_call",
+  "description": "ASCII tool call arguments are re-serialized compactly.",
+  "request": {
+    "tools": [
+      "calculator"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "what is 6*7"
+      }
+    ]
+  },
+  "llm_reply": "Let me compute.\n<tool_call>{\"name\": \"calculator\", \"arguments\": {\"expression\": \"6 * 7\"}}</tool_call>\nDone.",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": "Let me compute.\n\nDone."
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [
+        {
+          "name": "calculator",
+          "arguments": "{\"expression\":\"6 * 7\"}"
+        }
+      ],
+      "warnings": [],
+      "usage": {
+        "input_tokens": 38,
+        "output_tokens": 27,
+        "cost_microdollars": 260
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 1
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [
+          {
+            "name": "calculator",
+            "description": "Evaluates an arithmetic expression and returns the result."
+          }
+        ],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<tools>\n- calculator: Evaluates an arithmetic expression and returns the result.\n</tools>\n<turn role=\"user\">what is 6*7</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 38
+      },
+      "output_parse": {
+        "text": "Let me compute.\n\nDone.",
+        "thinking": null,
+        "tool_calls": [
+          {
+            "name": "calculator",
+            "arguments": "{\"expression\":\"6 * 7\"}"
+          }
+        ],
+        "warnings": [],
+        "output_tokens": 27,
+        "cost_microdollars": 260
+      }
+    }
+  }
+}

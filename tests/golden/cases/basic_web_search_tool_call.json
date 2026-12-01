@@ -1,0 +1,84 @@
+{
+  "name": "basic_web_search_tool_call",
+  "description": "web_search description comes from tool config.",
+  "request": {
+    "tools": [
+      "web_search"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "latest rust release"
+      }
+    ]
+  },
+  "llm_reply": "<tool_call>{\"name\": \"web_search\", \"arguments\": {\"query\": \"latest rust release\", \"top_k\": 3}}</tool_call>",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": ""
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [
+        {
+          "name": "web_search",
+          "arguments": "{\"query\":\"latest rust release\",\"top_k\":3}"
+        }
+      ],
+      "warnings": [],
+      "usage": {
+        "input_tokens": 44,
+        "output_tokens": 26,
+        "cost_microdollars": 261
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 1
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [
+          {
+            "name": "web_search",
+            "description": "Searches the public web and returns the top results with titles and URLs."
+          }
+        ],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<tools>\n- web_search: Searches the public web and returns the top results with titles and URLs.\n</tools>\n<turn role=\"user\">latest rust release</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 44
+      },
+      "output_parse": {
+        "text": "",
+        "thinking": null,
+        "tool_calls": [
+          {
+            "name": "web_search",
+            "arguments": "{\"query\":\"latest rust release\",\"top_k\":3}"
+          }
+        ],
+        "warnings": [],
+        "output_tokens": 26,
+        "cost_microdollars": 261
+      }
+    }
+  }
+}

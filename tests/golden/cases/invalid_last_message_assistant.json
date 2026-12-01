@@ -1,0 +1,39 @@
+{
+  "name": "invalid_last_message_assistant",
+  "description": "The last message must be from the user.",
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi"
+      },
+      {
+        "role": "assistant",
+        "content": "yo"
+      }
+    ]
+  },
+  "llm_reply": null,
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 400,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "code": "last_message_not_user",
+        "field": "messages",
+        "message": "the last message must have role 'user'"
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": false,
+        "code": "last_message_not_user",
+        "field": "messages"
+      }
+    }
+  }
+}

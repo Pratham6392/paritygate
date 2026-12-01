@@ -1,0 +1,28 @@
+{
+  "name": "invalid_top_level_array",
+  "description": "Body must be an object.",
+  "raw_request": "[]",
+  "llm_reply": null,
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 400,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "code": "invalid_type",
+        "field": "$",
+        "message": "$ has the wrong type; expected object"
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": false,
+        "code": "invalid_type",
+        "field": "$"
+      }
+    }
+  }
+}

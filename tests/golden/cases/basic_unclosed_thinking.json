@@ -1,0 +1,71 @@
+{
+  "name": "basic_unclosed_thinking",
+  "description": "An unclosed thinking tag yields a warning, not an error.",
+  "request": {
+    "thinking_mode": true,
+    "messages": [
+      {
+        "role": "user",
+        "content": "think hard"
+      }
+    ]
+  },
+  "llm_reply": "<thinking>I was cut off mid thought",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": "<thinking>I was cut off mid thought"
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [],
+      "warnings": [
+        "unclosed_thinking"
+      ],
+      "usage": {
+        "input_tokens": 37,
+        "output_tokens": 9,
+        "cost_microdollars": 123
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 0
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": true,
+        "prompt_caching": false,
+        "tools": [],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<instructions>Think step by step inside <thinking> tags before answering.</instructions>\n<turn role=\"user\">think hard</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 37
+      },
+      "output_parse": {
+        "text": "<thinking>I was cut off mid thought",
+        "thinking": null,
+        "tool_calls": [],
+        "warnings": [
+          "unclosed_thinking"
+        ],
+        "output_tokens": 9,
+        "cost_microdollars": 123
+      }
+    }
+  }
+}

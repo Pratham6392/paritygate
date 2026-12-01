@@ -1,0 +1,74 @@
+{
+  "name": "basic_multi_turn",
+  "description": "Alternating turns are rendered in order.",
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi"
+      },
+      {
+        "role": "assistant",
+        "content": "hello"
+      },
+      {
+        "role": "user",
+        "content": "and now?"
+      }
+    ]
+  },
+  "llm_reply": "Now we continue the chat.",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": "Now we continue the chat."
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [],
+      "warnings": [],
+      "usage": {
+        "input_tokens": 31,
+        "output_tokens": 7,
+        "cost_microdollars": 99
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 3,
+        "tool_count": 0
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<turn role=\"user\">hi</turn>\n<turn role=\"assistant\">hello</turn>\n<turn role=\"user\">and now?</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 31
+      },
+      "output_parse": {
+        "text": "Now we continue the chat.",
+        "thinking": null,
+        "tool_calls": [],
+        "warnings": [],
+        "output_tokens": 7,
+        "cost_microdollars": 99
+      }
+    }
+  }
+}

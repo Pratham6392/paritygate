@@ -1,0 +1,68 @@
+{
+  "name": "basic_thinking_block",
+  "description": "Thinking is extracted and removed from visible text.",
+  "request": {
+    "thinking_mode": true,
+    "max_tokens": 512,
+    "messages": [
+      {
+        "role": "user",
+        "content": "2+2?"
+      }
+    ]
+  },
+  "llm_reply": "<thinking>  add the numbers </thinking>\nThe answer is 4.",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": "The answer is 4."
+        }
+      ],
+      "thinking": "add the numbers",
+      "tool_calls": [],
+      "warnings": [],
+      "usage": {
+        "input_tokens": 36,
+        "output_tokens": 14,
+        "cost_microdollars": 159
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 0
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": true,
+        "prompt_caching": false,
+        "tools": [],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<instructions>Think step by step inside <thinking> tags before answering.</instructions>\n<turn role=\"user\">2+2?</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 36
+      },
+      "output_parse": {
+        "text": "The answer is 4.",
+        "thinking": "add the numbers",
+        "tool_calls": [],
+        "warnings": [],
+        "output_tokens": 14,
+        "cost_microdollars": 159
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "name": "basic_unrequested_tool_call",
+  "description": "Tool calls for tools the user did not enable are dropped.",
+  "request": {
+    "tools": [
+      "calculator"
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "search it"
+      }
+    ]
+  },
+  "llm_reply": "<tool_call>{\"name\": \"web_search\", \"arguments\": {\"query\": \"x\"}}</tool_call>ok",
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 200,
+    "body": {
+      "id": "msg_golden",
+      "type": "message",
+      "model": "pg-small",
+      "content": [
+        {
+          "type": "text",
+          "text": "ok"
+        }
+      ],
+      "thinking": null,
+      "tool_calls": [],
+      "warnings": [
+        "unrequested_tool_call"
+      ],
+      "usage": {
+        "input_tokens": 37,
+        "output_tokens": 19,
+        "cost_microdollars": 198
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": true,
+        "message_count": 1,
+        "tool_count": 1
+      },
+      "settings": {
+        "model": "pg-small",
+        "max_tokens": 512,
+        "temperature": 1.0,
+        "thinking_mode": false,
+        "prompt_caching": false,
+        "tools": [
+          {
+            "name": "calculator",
+            "description": "Evaluates an arithmetic expression and returns the result."
+          }
+        ],
+        "user_id": "anonymous"
+      },
+      "prompt_build": {
+        "prompt": "<tools>\n- calculator: Evaluates an arithmetic expression and returns the result.\n</tools>\n<turn role=\"user\">search it</turn>\n<turn role=\"assistant\">",
+        "input_tokens": 37
+      },
+      "output_parse": {
+        "text": "ok",
+        "thinking": null,
+        "tool_calls": [],
+        "warnings": [
+          "unrequested_tool_call"
+        ],
+        "output_tokens": 19,
+        "cost_microdollars": 198
+      }
+    }
+  }
+}

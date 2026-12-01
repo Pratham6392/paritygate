@@ -1,0 +1,37 @@
+{
+  "name": "invalid_unknown_fields_sorted",
+  "description": "The alphabetically first unknown field is reported.",
+  "request": {
+    "zeta": 1,
+    "alpha": 2,
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi"
+      }
+    ]
+  },
+  "llm_reply": null,
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 400,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "code": "unknown_field",
+        "field": "alpha",
+        "message": "alpha is not a recognized field"
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": false,
+        "code": "unknown_field",
+        "field": "alpha"
+      }
+    }
+  }
+}

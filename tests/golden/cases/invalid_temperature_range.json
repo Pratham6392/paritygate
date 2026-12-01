@@ -1,0 +1,36 @@
+{
+  "name": "invalid_temperature_range",
+  "description": "temperature above maximum.",
+  "request": {
+    "temperature": 2.5,
+    "messages": [
+      {
+        "role": "user",
+        "content": "hi"
+      }
+    ]
+  },
+  "llm_reply": null,
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 400,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "code": "out_of_range",
+        "field": "temperature",
+        "message": "temperature must be between 0.0 and 2.0"
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": false,
+        "code": "out_of_range",
+        "field": "temperature"
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "invalid_blank_content",
+  "description": "Whitespace-only content is blank.",
+  "request": {
+    "messages": [
+      {
+        "role": "user",
+        "content": " \n\t "
+      }
+    ]
+  },
+  "llm_reply": null,
+  "tool_config": {
+    "web_search": "Searches the public web and returns the top results with titles and URLs."
+  },
+  "expected": {
+    "status": 400,
+    "body": {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "code": "empty_content",
+        "field": "messages[0].content",
+        "message": "messages[0].content must not be blank"
+      }
+    },
+    "checkpoints": {
+      "validate": {
+        "ok": false,
+        "code": "empty_content",
+        "field": "messages[0].content"
+      }
+    }
+  }
+}
