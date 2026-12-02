@@ -7,74 +7,114 @@
 <style>
   :root {
     color-scheme: light;
-    --surface-0: #f6f5f2;
-    --surface-1: #fcfcfb;
-    --border: #e4e2dc;
-    --grid: #ecebe6;
-    --text-primary: #0b0b0b;
-    --text-secondary: #52514e;
-    --text-muted: #7a7974;
-    --series-1: #2a78d6;
-    --series-1-soft: #cde2fb;
-    --status-good: #0ca30c;
-    --status-warning: #fab219;
-    --status-critical: #d03b3b;
+    --surface-0: #f6f5f2; --surface-1: #fcfcfb; --surface-2: #f0efec;
+    --border: #e4e2dc; --grid: #ecebe6;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+    --series-1: #2a78d6; --highlight: #e8f1fc;
+    --good: #0ca30c; --warning: #fab219; --critical: #d03b3b;
+    --good-bg: #e7f6e7; --critical-bg: #fbe9e9; --neutral-bg: #eeede9;
     --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) {
       color-scheme: dark;
-      --surface-0: #121211; --surface-1: #1a1a19; --border: #2e2e2b; --grid: #262624;
+      --surface-0: #121211; --surface-1: #1a1a19; --surface-2: #222220; --border: #2e2e2b; --grid: #262624;
       --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
-      --series-1: #3987e5; --series-1-soft: #184f95;
+      --series-1: #3987e5; --highlight: #1b2a3d;
+      --good-bg: #15301a; --critical-bg: #3a1c1c; --neutral-bg: #262624;
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --surface-0: #121211; --surface-1: #1a1a19; --border: #2e2e2b; --grid: #262624;
+    --surface-0: #121211; --surface-1: #1a1a19; --surface-2: #222220; --border: #2e2e2b; --grid: #262624;
     --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
-    --series-1: #3987e5; --series-1-soft: #184f95;
+    --series-1: #3987e5; --highlight: #1b2a3d;
+    --good-bg: #15301a; --critical-bg: #3a1c1c; --neutral-bg: #262624;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--surface-0); color: var(--text-primary);
-         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 40px; }
-  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-  h1 { font-size: 20px; margin: 0; }
-  h2 { font-size: 15px; margin: 0 0 10px; }
-  .sub { color: var(--text-secondary); font-size: 13px; }
-  .controls { display: flex; gap: 8px; align-items: center; }
-  select, button { font: inherit; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
-                   background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
-  .grid { display: grid; gap: 12px; }
-  .tiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 12px; }
-  .two { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+         font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .help { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
+  .muted { color: var(--text-muted); }
+  code, .mono { font-family: var(--mono); font-size: 12px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select, button, input[type=number], input[type=text], textarea {
+    font: inherit; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; padding: 8px 18px; }
+  button.chip { padding: 4px 10px; font-size: 13px; border-radius: 999px; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; margin-bottom: 14px; }
+  .grid { display: grid; gap: 14px; }
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .two { grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); align-items: start; }
   @media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
-  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-width: 0; }
+  .grid > .card { margin-bottom: 0; }
+  .section { margin-bottom: 14px; }
+
+  /* how it works */
+  details.howto summary { cursor: pointer; font-weight: 600; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+  .step { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .step b { display: block; margin-bottom: 2px; }
+
+  /* hero */
+  .hero { display: flex; gap: 16px; align-items: center; }
+  .hero .icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+                font-size: 26px; font-weight: 700; color: #fff; flex: none; }
+  .hero .headline { font-size: 20px; font-weight: 650; }
   .tile .label { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-  .tile .value { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .value { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .tile .note { color: var(--text-muted); font-size: 12px; }
-  .status { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; margin-top: 4px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* playground */
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field label, .label-sm { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > .field { flex: 1; min-width: 120px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 10px; font-size: 13px; }
+  .checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  textarea { resize: vertical; width: 100%; }
+  textarea.json { font-family: var(--mono); font-size: 12px; min-height: 110px; }
+  .result-empty { color: var(--text-muted); padding: 30px 0; text-align: center; }
+  .verdict { border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; display: flex; gap: 12px; align-items: flex-start; }
+  .verdict .big { font-size: 22px; line-height: 1; }
+  .verdict.good { background: var(--good-bg); } .verdict.bad { background: var(--critical-bg); } .verdict.neutral { background: var(--neutral-bg); }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv dt { color: var(--text-secondary); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+  pre { background: var(--surface-2); border-radius: 8px; padding: 10px; overflow: auto; font-family: var(--mono); font-size: 12px; margin: 6px 0 0; max-height: 320px; }
+
+  /* tables */
   .scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; vertical-align: middle; }
   th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
   td.num, th.num { text-align: right; }
-  code { font-family: var(--mono); font-size: 12px; }
-  .tag { display: inline-block; font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 4px;
-         border: 1px solid var(--border); color: var(--text-secondary); margin: 0 3px 2px 0; }
-  .bar-cell { min-width: 140px; }
+  tr.mine td { background: var(--highlight); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.good { background: var(--good-bg); } .pill.bad { background: var(--critical-bg); } .pill.neutral { background: var(--neutral-bg); color: var(--text-secondary); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary); margin: 0 3px 2px 0; }
+  .you { font-size: 10px; font-weight: 700; color: #fff; background: var(--series-1); border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
+  .bar-cell { min-width: 120px; }
   .bar-track { position: relative; height: 10px; border-radius: 4px; background: var(--grid); }
   .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--series-1); }
   .empty { color: var(--text-muted); padding: 14px 0; }
-  #chart { width: 100%; height: 220px; display: block; }
+  #chart { width: 100%; height: 200px; display: block; }
   #chart .axis text { fill: var(--text-muted); font-size: 11px; }
   #chart .gridline { stroke: var(--grid); stroke-width: 1; }
   #tooltip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
              border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px;
              box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; z-index: 10; }
-  .banner { display: none; background: var(--status-critical); color: #fff; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; }
+  .banner { display: none; background: var(--critical); color: #fff; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; }
+  .spinner { width: 18px; height: 18px; border: 3px solid var(--border); border-top-color: var(--series-1); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -82,50 +122,122 @@
   <header>
     <div>
       <h1>ParityGate</h1>
-      <div class="sub">Shadow parity between v1 (Python, live) and v2 (Rust, replay) · <span id="updated">connecting…</span></div>
+      <div class="help" style="margin:0">Is the Rust rewrite giving the exact same answers as the Python original? · <span id="updated">connecting…</span></div>
     </div>
     <div class="controls">
-      <label class="sub" for="window">Window</label>
+      <label class="muted" for="window">Show the last</label>
       <select id="window">
-        <option value="60">1 min</option>
-        <option value="300" selected>5 min</option>
-        <option value="900">15 min</option>
+        <option value="60">1 minute</option>
+        <option value="300" selected>5 minutes</option>
+        <option value="900">15 minutes</option>
         <option value="3600">1 hour</option>
       </select>
       <button id="reset" type="button" title="Delete all comparison history">Reset stats</button>
     </div>
   </header>
 
-  <div id="banner" class="banner">Can't reach the proxy metrics API. Is <code>make up</code> running?</div>
+  <div id="banner" class="banner">Can't reach the ParityGate proxy. Start it with <code>make up</code> in the project folder.</div>
 
-  <section class="grid tiles" aria-label="Summary">
-    <div class="card tile"><div class="label">Parity (window)</div><div class="value" id="parity">–</div><div id="parity-status"></div></div>
-    <div class="card tile"><div class="label">Compared</div><div class="value" id="compared">–</div><div class="note" id="alltime"></div></div>
-    <div class="card tile"><div class="label">Mismatches</div><div class="value" id="mismatches">–</div><div class="note" id="fp-count"></div></div>
-    <div class="card tile"><div class="label">Not compared</div><div class="value" id="noncompared">–</div><div class="note">shadow errors · skipped · dropped</div></div>
-    <div class="card tile"><div class="label">Billing ledger rows</div><div class="value" id="ledger">–</div><div class="note">written by v1 only · replays never bill</div></div>
+  <details class="card howto" id="howto" open>
+    <summary>How this works (30-second version)</summary>
+    <div class="flow">
+      <div class="step"><b>1 · A request arrives</b>From you (form below) or the traffic generator (<code>make traffic</code>).</div>
+      <div class="step"><b>2 · Python answers it</b>The original service calls the LLM <em>once</em>, bills the user, and replies.</div>
+      <div class="step"><b>3 · Rust gets a copy</b>The same request plus the <em>same</em> recorded LLM reply is replayed on the Rust rewrite. It never bills.</div>
+      <div class="step"><b>4 · The answers are compared</b>Step by step. If Rust differs, this page shows <em>where</em> — never what anyone typed.</div>
+    </div>
+  </details>
+
+  <section class="card section">
+    <div class="hero">
+      <div class="icon" id="hero-icon" style="background:var(--text-muted)">…</div>
+      <div>
+        <div class="headline" id="hero-headline">Waiting for requests…</div>
+        <div class="help" id="hero-sub" style="margin:0">Send one with the form below, or run <code>make traffic</code>.</div>
+      </div>
+    </div>
   </section>
 
-  <section class="card" style="margin-bottom:12px">
-    <h2>Parity over time</h2>
-    <svg id="chart" role="img" aria-label="Parity percentage over time"></svg>
+  <section class="grid tiles section" aria-label="Summary">
+    <div class="card tile"><div class="label">Requests compared</div><div class="value" id="compared">–</div><div class="note" id="alltime"></div></div>
+    <div class="card tile"><div class="label">Rust answered differently</div><div class="value" id="mismatches">–</div><div class="note" id="fp-count"></div></div>
+    <div class="card tile"><div class="label">Not compared</div><div class="value" id="noncompared">–</div><div class="note">Rust down, busy, or Python's LLM failed</div></div>
+    <div class="card tile"><div class="label">Requests billed</div><div class="value" id="ledger">–</div><div class="note">all time · only Python bills, never the copy</div></div>
   </section>
 
-  <section class="card" style="margin-bottom:12px">
-    <h2>Top bug fingerprints</h2>
-    <div class="sub" style="margin-bottom:8px">Structural only — stage, JSON path, first differing index and length delta. No user text is ever stored.</div>
+  <section class="grid two section">
+    <div class="card">
+      <h2>Try a request</h2>
+      <p class="help">Pick a preset or fill in the form, then send. You'll see Python's answer and whether Rust matched it.</p>
+      <div class="presets" id="presets"></div>
+      <div class="field">
+        <label for="f-message">Your message</label>
+        <textarea id="f-message" rows="2">What's new in Rust? 🔥</textarea>
+      </div>
+      <div class="field">
+        <label for="f-system">System prompt (optional)</label>
+        <input type="text" id="f-system" placeholder="e.g. You are concise.   ← trailing spaces matter">
+      </div>
+      <div class="row">
+        <div class="field"><label for="f-model">Model</label>
+          <select id="f-model"><option value="">pg-small (default)</option><option value="pg-large">pg-large</option></select></div>
+        <div class="field"><label for="f-max">Max tokens</label>
+          <input type="number" id="f-max" min="1" max="4096" placeholder="default 512"></div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="f-web"> web_search tool</label>
+        <label><input type="checkbox" id="f-calc"> calculator tool</label>
+        <label><input type="checkbox" id="f-thinking"> thinking mode</label>
+        <label><input type="checkbox" id="f-caching"> prompt caching</label>
+      </div>
+      <div class="field">
+        <label for="f-json">Request body — sent exactly as written (edit it, even break it)</label>
+        <textarea id="f-json" class="json" spellcheck="false"></textarea>
+      </div>
+      <button class="primary" id="send" type="button">Send request</button>
+    </div>
+
+    <div class="card" id="result">
+      <h2>Result</h2>
+      <div class="result-empty">Send a request to see Python's answer and Rust's verdict here.</div>
+    </div>
+  </section>
+
+  <section class="card section">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <h2>Latest requests</h2>
+      <label class="muted" style="font-size:13px">Show
+        <select id="feed-filter">
+          <option value="all">All requests</option>
+          <option value="mine">Sent from this page</option>
+          <option value="differences">Only differences</option>
+        </select></label>
+    </div>
+    <p class="help">Newest first, updated every 2 seconds. Only the <em>kind</em> of request is recorded (e.g. "uses tools", "has emoji") — never its text.</p>
+    <div class="scroll"><table id="feed"></table></div>
+  </section>
+
+  <section class="card section">
+    <h2>Match rate over time</h2>
+    <p class="help">Share of requests where Rust gave exactly Python's answer, per 10-second slice. Gaps mean no traffic.</p>
+    <svg id="chart" role="img" aria-label="Match rate over time"></svg>
+  </section>
+
+  <section class="card section">
+    <h2>Differences found</h2>
+    <p class="help">Each row is one kind of bug in the Rust rewrite: the step and field where it first answered differently. Fix the top one first — <code>make next</code> turns it into a task for a coding agent.</p>
     <div class="scroll"><table id="fingerprints"></table></div>
   </section>
 
   <section class="grid two">
     <div class="card">
-      <h2>Parity by feature tag</h2>
-      <div class="sub" style="margin-bottom:8px">Lowest first. Pause one traffic cohort and watch the overall number move while each tag's stays put.</div>
+      <h2>Match rate by request type</h2>
+      <p class="help">Lowest first. A low row points at the feature that triggers a bug.</p>
       <div class="scroll"><table id="tags"></table></div>
     </div>
     <div class="card">
-      <h2>Not compared</h2>
-      <div class="sub" style="margin-bottom:8px">Excluded from parity: v2 down, v1 upstream failures, load shedding.</div>
+      <h2>Why some requests weren't compared</h2>
+      <p class="help">These don't count for or against Rust.</p>
       <div class="scroll"><table id="noncompared-table"></table></div>
     </div>
   </section>
@@ -134,103 +246,197 @@
 
 <script>
 "use strict";
+// ------------------------------------------------------------------ constants
 const POLL_MS = 2000;
+const FEED_ROWS = 20;
+const VERDICT_POLL_MS = 250;
+const VERDICT_MAX_TRIES = 40;
 const GOOD_PARITY = 99.5;
 const WARN_PARITY = 90;
-const CHART_PAD = { top: 10, right: 12, bottom: 24, left: 38 };
-const $ = (id) => document.getElementById(id);
+const CHART_PAD = { top: 10, right: 12, bottom: 24, left: 40 };
+const PLAYGROUND_COHORT = "playground";
+const REQUEST_ID_HEADER = "x-request-id";
+const FEED_FILTERS = {
+  all: "",
+  mine: "&tag=cohort%3Aplayground",
+  differences: "&outcome=mismatch",
+};
 
+const STAGE_LABELS = {
+  validate: "Step 1 · Validate input", settings: "Step 2 · Resolve settings", prompt_build: "Step 3 · Build prompt",
+  output_parse: "Step 4 · Parse LLM output", response: "Final response",
+};
+const KIND_LABELS = {
+  value: "different value", type: "different type (e.g. 1 vs 1.0)", length: "different number of items",
+  missing_in_v1: "only Rust has it", missing_in_v2: "Rust is missing it",
+};
+const TAG_LABELS = {
+  has_system: "System prompt", system_trailing_ws: "System prompt ends in spaces", has_tools: "Uses tools",
+  has_web_search: "Uses web_search", thinking_mode: "Thinking on", prompt_caching: "Prompt caching on",
+  low_max_tokens: "max_tokens under 100", multi_turn: "Multi-turn chat", has_emoji: "Emoji in prompt",
+  non_ascii: "Non-English characters", invalid_json: "Broken JSON", invalid_shape: "Not a JSON object",
+  reply_tool_call: "LLM called a tool", reply_thinking: "LLM showed its thinking", reply_emoji: "Emoji in LLM reply",
+  "cohort:casual": "Casual users", "cohort:power": "Power users", "cohort:playground": "Sent from this page",
+};
+const DETAIL_LABELS = {
+  v2_unreachable: "Rust service was down", v2_timeout: "Rust took too long", v1_server_error: "Python's LLM call failed",
+  shadow_queue_full: "Too busy — skipped to protect live traffic", v1_unreachable: "Python service was down",
+  v1_non_json: "Python returned non-JSON", v1_missing_debug: "Python sent no checkpoints",
+};
+const OUTCOMES = {
+  match: { cls: "good", icon: "✓", label: "Match" },
+  mismatch: { cls: "bad", icon: "✕", label: "Different" },
+  shadow_error: { cls: "neutral", icon: "–", label: "Not compared" },
+  skipped: { cls: "neutral", icon: "–", label: "Not compared" },
+  dropped: { cls: "neutral", icon: "–", label: "Not compared" },
+};
+const PRESETS = [
+  { label: "🔥 Emoji + web search", form: { message: "find news about 🔥 rust café", web: true } },
+  { label: "Thinking with a tiny budget", form: { message: "what is 17 * 23?", thinking: true, max: 40 } },
+  { label: "Caching + trailing spaces", form: { message: "hi", system: "You are concise.   ", caching: true } },
+  { label: "Calculator", form: { message: "multiply 6 by 7", calc: true } },
+  { label: "Invalid request", raw: '{"messages": [], "max_tokens": 0}' },
+];
+
+const $ = (id) => document.getElementById(id);
+const myRequestIds = new Set();
+
+// ------------------------------------------------------------------ formatting
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
 const fmtInt = (n) => (n ?? 0).toLocaleString();
 const fmtPct = (p) => (p === null || p === undefined ? "–" : `${p.toFixed(1)}%`);
+const fmtMs = (ms) => (ms === null || ms === undefined ? "–" : `${ms.toFixed(0)} ms`);
 const fmtTime = (ts) => new Date(ts * 1000).toLocaleTimeString();
+const tagLabel = (tag) => TAG_LABELS[tag] ?? tag;
+const stageLabel = (stage) => STAGE_LABELS[stage] ?? stage;
+const detailLabel = (detail) => DETAIL_LABELS[detail] ?? detail ?? "–";
+const tagChip = (tag, suffix = "") => `<span class="tag" title="${escapeHtml(tag)}">${escapeHtml(tagLabel(tag))}${suffix}</span>`;
+function outcomePill(outcome) {
+  const o = OUTCOMES[outcome] ?? OUTCOMES.skipped;
+  return `<span class="pill ${o.cls}">${o.icon} ${o.label}</span>`;
+}
+function whereDiffered(row) {
+  if (row.outcome === "mismatch") return `${escapeHtml(stageLabel(row.stage))} › <code>${escapeHtml(row.section)}</code>`;
+  if (row.outcome === "match") return `<span class="muted">identical</span>`;
+  return `<span class="muted">${escapeHtml(detailLabel(row.detail))}</span>`;
+}
 
+// ------------------------------------------------------------------ summary
 function parityStatus(pct) {
-  if (pct === null) return { color: "var(--text-muted)", icon: "○", label: "no comparisons yet" };
-  if (pct >= GOOD_PARITY) return { color: "var(--status-good)", icon: "✓", label: "at parity" };
-  if (pct >= WARN_PARITY) return { color: "var(--status-warning)", icon: "!", label: "drifting" };
-  return { color: "var(--status-critical)", icon: "✕", label: "diverging" };
+  if (pct === null) return { color: "var(--text-muted)", icon: "…", word: "no comparisons yet" };
+  if (pct >= GOOD_PARITY) return { color: "var(--good)", icon: "✓", word: "at parity" };
+  if (pct >= WARN_PARITY) return { color: "var(--warning)", icon: "!", word: "drifting" };
+  return { color: "var(--critical)", icon: "✕", word: "diverging" };
+}
+
+function renderHero(data) {
+  const w = data.window, status = parityStatus(w.parity_pct);
+  const minutes = Math.round(data.window_s / 60);
+  $("hero-icon").textContent = status.icon;
+  $("hero-icon").style.background = status.color;
+  if (w.parity_pct === null) {
+    $("hero-headline").textContent = "Waiting for requests…";
+    $("hero-sub").innerHTML = "Send one with the form below, or run <code>make traffic</code>.";
+    return;
+  }
+  $("hero-headline").textContent = `Rust matched Python on ${fmtPct(w.parity_pct)} of requests (${status.word})`;
+  const active = data.top_fingerprints.filter((f) => f.count_window > 0).length;
+  $("hero-sub").textContent = active
+    ? `${fmtInt(w.mismatch)} of ${fmtInt(w.compared)} requests in the last ${minutes} min came out differently, from ${active} distinct bug${active > 1 ? "s" : ""}. See "Differences found" below.`
+    : `All ${fmtInt(w.compared)} requests in the last ${minutes} min produced identical answers.`;
 }
 
 function renderTiles(data) {
   const w = data.window;
-  $("parity").textContent = fmtPct(w.parity_pct);
-  const s = parityStatus(w.parity_pct);
-  $("parity-status").innerHTML = `<span class="status"><span class="dot" style="background:${s.color}"></span>${s.icon} ${s.label}</span>`;
   $("compared").textContent = fmtInt(w.compared);
-  $("alltime").textContent = `all-time: ${fmtInt(data.all_time.compared)} · ${fmtPct(data.all_time.parity_pct)}`;
+  $("alltime").textContent = `all time: ${fmtInt(data.all_time.compared)} · ${fmtPct(data.all_time.parity_pct)} matched`;
   $("mismatches").textContent = fmtInt(w.mismatch);
-  $("fp-count").textContent = `${data.top_fingerprints.filter((f) => f.count_window > 0).length} active fingerprints`;
+  const active = data.top_fingerprints.filter((f) => f.count_window > 0).length;
+  $("fp-count").textContent = active ? `from ${active} distinct bug${active > 1 ? "s" : ""}` : "no bugs seen";
   $("noncompared").textContent = fmtInt(w.shadow_error + w.skipped + w.dropped);
   $("ledger").textContent = data.billing ? fmtInt(data.billing.ledger_rows) : "–";
 }
 
+// ------------------------------------------------------------------ tables
+function renderFeed(rows) {
+  const table = $("feed");
+  if (!rows.length) { table.innerHTML = `<tr><td class="empty">No requests match this filter yet.</td></tr>`; return; }
+  table.innerHTML = `<thead><tr><th>Time</th><th>Rust vs Python</th><th class="num">HTTP</th><th>Where it differed</th>
+      <th class="num">Python</th><th class="num">Rust</th><th>Request type</th></tr></thead><tbody>` +
+    rows.map((r) => {
+      const mine = myRequestIds.has(r.request_id);
+      return `<tr class="${mine ? "mine" : ""}">
+        <td>${fmtTime(r.created_at)}${mine ? '<span class="you">YOU</span>' : ""}</td>
+        <td>${outcomePill(r.outcome)}</td><td class="num">${r.v1_status ?? "–"}</td>
+        <td>${whereDiffered(r)}</td>
+        <td class="num">${fmtMs(r.v1_latency_ms)}</td><td class="num">${fmtMs(r.v2_latency_ms)}</td>
+        <td>${r.tags.filter((t) => !t.startsWith("reply_")).slice(0, 4).map((t) => tagChip(t)).join("") || '<span class="muted">plain chat</span>'}</td></tr>`;
+    }).join("") + "</tbody>";
+}
+
 function renderFingerprints(rows) {
   const table = $("fingerprints");
-  if (!rows.length) { table.innerHTML = `<tr><td class="empty">No mismatches recorded. 🎉</td></tr>`; return; }
+  if (!rows.length) { table.innerHTML = `<tr><td class="empty">No differences recorded. 🎉</td></tr>`; return; }
   const max = Math.max(...rows.map((r) => r.count_window), 1);
-  table.innerHTML = `<thead><tr><th>Fingerprint</th><th>Stage</th><th>Section</th><th>Kind</th>
-      <th class="num">In window</th><th class="bar-cell"></th><th class="num">All-time</th>
-      <th class="num">Min diff idx</th><th class="num">Avg Δlen</th><th>Top tags</th><th>Last seen</th></tr></thead><tbody>` +
+  table.innerHTML = `<thead><tr><th>Status</th><th>Where Rust first differed</th><th>How</th>
+      <th class="num">Recent</th><th class="bar-cell"></th><th class="num">All time</th>
+      <th>Usually when…</th><th>Last seen</th><th>Bug ID</th></tr></thead><tbody>` +
     rows.map((r) => `<tr>
-      <td><code>${escapeHtml(r.fingerprint_id)}</code></td><td>${escapeHtml(r.stage)}</td>
-      <td><code>${escapeHtml(r.section)}</code></td><td>${escapeHtml(r.kind)}</td>
+      <td>${r.count_window ? '<span class="pill bad">✕ Still happening</span>' : '<span class="pill good">✓ Not seen recently</span>'}</td>
+      <td>${escapeHtml(stageLabel(r.stage))} › <code>${escapeHtml(r.section)}</code></td>
+      <td>${escapeHtml(KIND_LABELS[r.kind] ?? r.kind)}</td>
       <td class="num">${fmtInt(r.count_window)}</td>
       <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${(100 * r.count_window) / max}%"></div></div></td>
-      <td class="num">${fmtInt(r.count_total)}</td><td class="num">${r.min_first_diff_index ?? "–"}</td>
-      <td class="num">${r.avg_length_delta}</td>
-      <td>${r.top_tags.map((t) => `<span class="tag">${escapeHtml(t.tag)} ${t.count}</span>`).join("")}</td>
-      <td>${fmtTime(r.last_seen)}</td></tr>`).join("") + "</tbody>";
+      <td class="num">${fmtInt(r.count_total)}</td>
+      <td>${r.top_tags.filter((t) => !t.tag.startsWith("cohort:")).slice(0, 3).map((t) => tagChip(t.tag)).join("")}</td>
+      <td>${fmtTime(r.last_seen)}</td><td><code class="muted">${escapeHtml(r.fingerprint_id)}</code></td></tr>`).join("") + "</tbody>";
 }
 
 function renderTags(rows) {
   const table = $("tags");
-  if (!rows.length) { table.innerHTML = `<tr><td class="empty">No tagged comparisons in this window.</td></tr>`; return; }
+  if (!rows.length) { table.innerHTML = `<tr><td class="empty">No comparisons in this time range.</td></tr>`; return; }
   const sorted = [...rows].sort((a, b) => a.parity_pct - b.parity_pct || a.tag.localeCompare(b.tag));
-  table.innerHTML = `<thead><tr><th>Tag</th><th class="num">Compared</th><th class="num">Parity</th><th class="bar-cell"></th></tr></thead><tbody>` +
-    sorted.map((r) => `<tr><td><span class="tag">${escapeHtml(r.tag)}</span></td><td class="num">${fmtInt(r.compared)}</td>
+  table.innerHTML = `<thead><tr><th>Requests that…</th><th class="num">Count</th><th class="num">Matched</th><th class="bar-cell"></th></tr></thead><tbody>` +
+    sorted.map((r) => `<tr><td>${tagChip(r.tag)}</td><td class="num">${fmtInt(r.compared)}</td>
       <td class="num">${fmtPct(r.parity_pct)}</td>
       <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${r.parity_pct ?? 0}%"></div></div></td></tr>`).join("") + "</tbody>";
 }
 
 function renderNonCompared(rows) {
   const table = $("noncompared-table");
-  if (!rows.length) { table.innerHTML = `<tr><td class="empty">Everything was compared.</td></tr>`; return; }
-  table.innerHTML = `<thead><tr><th>Outcome</th><th>Reason</th><th class="num">Count</th></tr></thead><tbody>` +
-    rows.map((r) => `<tr><td>${escapeHtml(r.outcome)}</td><td><code>${escapeHtml(r.detail ?? "–")}</code></td><td class="num">${fmtInt(r.count)}</td></tr>`).join("") + "</tbody>";
+  if (!rows.length) { table.innerHTML = `<tr><td class="empty">Every request was compared.</td></tr>`; return; }
+  table.innerHTML = `<thead><tr><th>Reason</th><th class="num">Count</th></tr></thead><tbody>` +
+    rows.map((r) => `<tr><td>${escapeHtml(detailLabel(r.detail))} <code class="muted">${escapeHtml(r.detail ?? "")}</code></td>
+      <td class="num">${fmtInt(r.count)}</td></tr>`).join("") + "</tbody>";
 }
 
+// ------------------------------------------------------------------ chart
 function renderChart(points, bucketS) {
   const svg = $("chart");
-  const width = svg.clientWidth || 600, height = svg.clientHeight || 220;
+  const width = svg.clientWidth || 600, height = svg.clientHeight || 200;
   const plotW = width - CHART_PAD.left - CHART_PAD.right, plotH = height - CHART_PAD.top - CHART_PAD.bottom;
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   const y = (pct) => CHART_PAD.top + plotH * (1 - pct / 100);
-  const grid = [0, 25, 50, 75, 100].map((p) =>
+  const grid = [0, 50, 100].map((p) =>
     `<line class="gridline" x1="${CHART_PAD.left}" x2="${width - CHART_PAD.right}" y1="${y(p)}" y2="${y(p)}"/>
      <g class="axis"><text x="${CHART_PAD.left - 6}" y="${y(p) + 4}" text-anchor="end">${p}%</text></g>`).join("");
-  if (points.length === 0) {
+  if (!points.length) {
     svg.innerHTML = grid + `<g class="axis"><text x="${width / 2}" y="${height / 2}" text-anchor="middle">waiting for traffic…</text></g>`;
     return;
   }
   const t0 = points[0].bucket_start, t1 = Math.max(points[points.length - 1].bucket_start, t0 + 1);
   const x = (t) => CHART_PAD.left + (plotW * (t - t0)) / (t1 - t0);
-  // Start a new segment after an empty bucket so idle periods show as gaps, not invented data.
-  const path = points.map((p, i) => {
-    const gap = i === 0 || p.bucket_start - points[i - 1].bucket_start > bucketS;
-    return `${gap ? "M" : "L"}${x(p.bucket_start).toFixed(1)},${y(p.parity_pct).toFixed(1)}`;
-  }).join(" ");
-  const isolated = points.filter((p, i) =>
-    (i === 0 || p.bucket_start - points[i - 1].bucket_start > bucketS) &&
-    (i === points.length - 1 || points[i + 1].bucket_start - p.bucket_start > bucketS));
-  const dots = isolated.map((p) => `<circle cx="${x(p.bucket_start)}" cy="${y(p.parity_pct)}" r="4" fill="var(--series-1)"/>`).join("");
+  const isGapBefore = (i) => i === 0 || points[i].bucket_start - points[i - 1].bucket_start > bucketS;
+  const path = points.map((p, i) => `${isGapBefore(i) ? "M" : "L"}${x(p.bucket_start).toFixed(1)},${y(p.parity_pct).toFixed(1)}`).join(" ");
+  const isolated = points.filter((p, i) => isGapBefore(i) && (i === points.length - 1 || isGapBefore(i + 1)));
   const last = points[points.length - 1];
   svg.innerHTML = grid +
     `<g class="axis"><text x="${CHART_PAD.left}" y="${height - 6}">${fmtTime(t0)}</text>
        <text x="${width - CHART_PAD.right}" y="${height - 6}" text-anchor="end">${fmtTime(last.bucket_start)}</text></g>
-     <path d="${path}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>${dots}
+     <path d="${path}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>
+     ${isolated.map((p) => `<circle cx="${x(p.bucket_start)}" cy="${y(p.parity_pct)}" r="4" fill="var(--series-1)"/>`).join("")}
      <circle cx="${x(last.bucket_start)}" cy="${y(last.parity_pct)}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>
      <line id="crosshair" y1="${CHART_PAD.top}" y2="${CHART_PAD.top + plotH}" stroke="var(--text-muted)" stroke-width="1" visibility="hidden"/>
      <rect x="${CHART_PAD.left}" y="${CHART_PAD.top}" width="${plotW}" height="${plotH}" fill="transparent" id="hit"/>`;
@@ -241,26 +447,29 @@ function attachChartHover(svg, points, x) {
   const tip = $("tooltip"), cross = svg.querySelector("#crosshair"), hit = svg.querySelector("#hit");
   hit.addEventListener("mousemove", (event) => {
     const rect = svg.getBoundingClientRect();
-    const scale = (svg.viewBox.baseVal.width || rect.width) / rect.width;
-    const mx = (event.clientX - rect.left) * scale;
+    const mx = (event.clientX - rect.left) * ((svg.viewBox.baseVal.width || rect.width) / rect.width);
     const nearest = points.reduce((best, p) => (Math.abs(x(p.bucket_start) - mx) < Math.abs(x(best.bucket_start) - mx) ? p : best));
     cross.setAttribute("x1", x(nearest.bucket_start)); cross.setAttribute("x2", x(nearest.bucket_start));
     cross.setAttribute("visibility", "visible");
-    tip.innerHTML = `<strong>${fmtPct(nearest.parity_pct)}</strong> parity<br>${fmtInt(nearest.matched)} / ${fmtInt(nearest.compared)} matched<br>${fmtTime(nearest.bucket_start)}`;
+    tip.innerHTML = `<strong>${fmtPct(nearest.parity_pct)}</strong> matched<br>${fmtInt(nearest.matched)} of ${fmtInt(nearest.compared)} requests<br>${fmtTime(nearest.bucket_start)}`;
     tip.style.display = "block";
-    tip.style.left = `${Math.min(event.clientX + 12, window.innerWidth - 180)}px`;
+    tip.style.left = `${Math.min(event.clientX + 12, window.innerWidth - 190)}px`;
     tip.style.top = `${event.clientY + 12}px`;
   });
   hit.addEventListener("mouseleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
 }
 
+// ------------------------------------------------------------------ polling
 async function refresh() {
   try {
-    const response = await fetch(`/api/metrics?window=${$("window").value}`);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
+    const windowS = $("window").value;
+    const [metricsRes, recentRes] = await Promise.all([fetch(`/api/metrics?window=${windowS}`), fetch(`/api/recent?limit=${FEED_ROWS}${FEED_FILTERS[$("feed-filter").value] ?? ""}`)]);
+    if (!metricsRes.ok || !recentRes.ok) throw new Error(`HTTP ${metricsRes.status}/${recentRes.status}`);
+    const data = await metricsRes.json(), recent = await recentRes.json();
     $("banner").style.display = "none";
+    renderHero(data);
     renderTiles(data);
+    renderFeed(recent.comparisons);
     renderChart(data.timeline, data.timeline_bucket_s);
     renderFingerprints(data.top_fingerprints);
     renderTags(data.tag_breakdown);
@@ -272,12 +481,146 @@ async function refresh() {
   }
 }
 
+// ------------------------------------------------------------------ playground
+const form = {
+  message: $("f-message"), system: $("f-system"), model: $("f-model"), max: $("f-max"),
+  web: $("f-web"), calc: $("f-calc"), thinking: $("f-thinking"), caching: $("f-caching"),
+};
+
+function bodyFromForm() {
+  const body = { messages: [{ role: "user", content: form.message.value }] };
+  if (form.system.value) body.system = form.system.value;
+  if (form.model.value) body.model = form.model.value;
+  if (form.max.value !== "") body.max_tokens = Number(form.max.value);
+  const tools = [form.web.checked && "web_search", form.calc.checked && "calculator"].filter(Boolean);
+  if (tools.length) body.tools = tools;
+  if (form.thinking.checked) body.thinking_mode = true;
+  if (form.caching.checked) body.prompt_caching = true;
+  return JSON.stringify(body, null, 2);
+}
+
+function syncJson() { $("f-json").value = bodyFromForm(); }
+
+function applyPreset(preset) {
+  const values = { message: "", system: "", model: "", max: "", web: false, calc: false, thinking: false, caching: false, ...(preset.form ?? {}) };
+  for (const [key, element] of Object.entries(form)) {
+    if (element.type === "checkbox") element.checked = Boolean(values[key]);
+    else element.value = values[key];
+  }
+  $("f-json").value = preset.raw ?? bodyFromForm();
+}
+
+function renderPresets() {
+  $("presets").innerHTML = PRESETS.map((p, i) => `<button type="button" class="chip" data-preset="${i}">${escapeHtml(p.label)}</button>`).join("");
+  $("presets").addEventListener("click", (event) => {
+    const index = event.target.dataset?.preset;
+    if (index !== undefined) applyPreset(PRESETS[Number(index)]);
+  });
+}
+
+function answerHtml(status, latencyMs, payload, rawText) {
+  const head = `<div class="label-sm">Python's answer · HTTP ${status} · ${fmtMs(latencyMs)}</div>`;
+  if (payload === null) return `${head}<pre>${escapeHtml(rawText)}</pre>`;
+  if (payload.type === "error") {
+    const e = payload.error ?? {};
+    return `${head}<dl class="kv"><dt>Error</dt><dd><code>${escapeHtml(e.code ?? "?")}</code></dd>
+      <dt>Field</dt><dd><code>${escapeHtml(e.field ?? "–")}</code></dd><dt>Message</dt><dd>${escapeHtml(e.message ?? "")}</dd></dl>`;
+  }
+  const tools = (payload.tool_calls ?? []).map((t) => `<div><code>${escapeHtml(t.name)}</code> <code class="muted">${escapeHtml(t.arguments)}</code></div>`).join("") || '<span class="muted">none</span>';
+  const usage = payload.usage ?? {};
+  return `${head}<dl class="kv">
+    <dt>Reply</dt><dd>${escapeHtml(payload.content?.[0]?.text ?? "")}</dd>
+    <dt>Thinking</dt><dd>${payload.thinking ? escapeHtml(payload.thinking) : '<span class="muted">none</span>'}</dd>
+    <dt>Tool calls</dt><dd>${tools}</dd>
+    <dt>Warnings</dt><dd>${(payload.warnings ?? []).map((w) => `<code>${escapeHtml(w)}</code>`).join(" ") || '<span class="muted">none</span>'}</dd>
+    <dt>Usage</dt><dd>${fmtInt(usage.input_tokens)} in · ${fmtInt(usage.output_tokens)} out · ${fmtInt(usage.cost_microdollars)} µ$</dd>
+  </dl>`;
+}
+
+function verdictHtml(comparison) {
+  if (!comparison) {
+    return `<div class="verdict neutral"><div class="spinner"></div><div><b>Checking Rust…</b><br><span class="help">Replaying your request on the Rust rewrite.</span></div></div>`;
+  }
+  if (comparison === "timeout") {
+    return `<div class="verdict neutral"><div class="big">–</div><div><b>No verdict yet</b><br><span class="help">Rust didn't report back in time. It may be down — check <code>make status</code>.</span></div></div>`;
+  }
+  if (comparison.outcome === "match") {
+    return `<div class="verdict good"><div class="big">✓</div><div><b>Rust gave exactly the same answer</b><br>
+      <span class="help">All 4 steps and the final response were identical. Rust took ${fmtMs(comparison.v2_latency_ms)}.</span></div></div>`;
+  }
+  if (comparison.outcome === "mismatch") {
+    return `<div class="verdict bad"><div class="big">✕</div><div><b>Rust answered differently</b><br>
+      <span class="help">First difference: ${escapeHtml(stageLabel(comparison.stage))} › <code>${escapeHtml(comparison.section)}</code>
+      (${escapeHtml(KIND_LABELS[comparison.kind] ?? comparison.kind)}). Bug ID <code>${escapeHtml(comparison.fingerprint_id)}</code>.</span></div></div>`;
+  }
+  return `<div class="verdict neutral"><div class="big">–</div><div><b>Not compared</b><br><span class="help">${escapeHtml(detailLabel(comparison.detail))}</span></div></div>`;
+}
+
+function renderResult(answer, comparison) {
+  const link = comparison && comparison !== "timeout"
+    ? `<p class="help" style="margin:-4px 0 12px"><a href="#feed" id="show-mine">Show my requests in "Latest requests" ↓</a></p>` : "";
+  $("result").innerHTML = `<h2>Result</h2>${verdictHtml(comparison)}${link}${answer}`;
+  $("show-mine")?.addEventListener("click", () => { $("feed-filter").value = "mine"; refresh(); });
+}
+
+async function pollVerdict(requestId, answer) {
+  for (let attempt = 0; attempt < VERDICT_MAX_TRIES; attempt++) {
+    const response = await fetch(`/api/comparisons/${encodeURIComponent(requestId)}`);
+    if (response.ok) {
+      renderResult(answer, (await response.json()).comparison);
+      refresh();
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, VERDICT_POLL_MS));
+  }
+  renderResult(answer, "timeout");
+}
+
+async function sendRequest() {
+  const button = $("send");
+  button.disabled = true;
+  try {
+    const started = performance.now();
+    const response = await fetch("/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-paritygate-cohort": PLAYGROUND_COHORT },
+      body: $("f-json").value,
+    });
+    const latency = performance.now() - started;
+    const rawText = await response.text();
+    let payload = null;
+    try { payload = JSON.parse(rawText); } catch { /* shown raw below */ }
+    const answer = answerHtml(response.status, latency, payload, rawText) +
+      `<details style="margin-top:10px"><summary class="label-sm">Raw JSON</summary><pre>${escapeHtml(rawText)}</pre></details>`;
+    const requestId = response.headers.get(REQUEST_ID_HEADER);
+    if (!requestId) { renderResult(answer, "timeout"); return; }
+    myRequestIds.add(requestId);
+    renderResult(answer, null);
+    await pollVerdict(requestId, answer);
+  } catch (error) {
+    $("result").innerHTML = `<h2>Result</h2><div class="verdict bad"><div class="big">✕</div><div><b>Request failed</b><br><span class="help">${escapeHtml(error.message)} — is <code>make up</code> running?</span></div></div>`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// ------------------------------------------------------------------ wiring
+for (const element of Object.values(form)) element.addEventListener("input", syncJson);
+$("send").addEventListener("click", sendRequest);
 $("window").addEventListener("change", refresh);
+$("feed-filter").addEventListener("change", refresh);
 $("reset").addEventListener("click", async () => {
-  if (!confirm("Delete all comparison history?")) return;
+  if (!confirm("Delete all comparison history? Billing is not affected.")) return;
   await fetch("/api/reset", { method: "POST" });
   refresh();
 });
+$("howto").addEventListener("toggle", () => {
+  try { localStorage.setItem("paritygate.howto", $("howto").open ? "open" : "closed"); } catch { /* storage unavailable */ }
+});
+try { if (localStorage.getItem("paritygate.howto") === "closed") $("howto").open = false; } catch { /* storage unavailable */ }
+
+renderPresets();
+syncJson();
 refresh();
 setInterval(refresh, POLL_MS);
 </script>

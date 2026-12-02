@@ -40,6 +40,9 @@ make down       # stop everything
 | Task | Command |
 |---|---|
 | Start / stop / inspect | `make up`, `make down`, `make status`, `make logs` |
+| See it | open http://localhost:8000/dashboard — status, live request feed, bug list |
+| Try one request by hand | dashboard → **Try a request** (presets for each quirk); shows Python's answer and Rust's verdict |
+| Verdict for one request (API) | `curl localhost:8000/api/comparisons/<x-request-id>` |
 | Send traffic | `make traffic RPS=20 COHORT=all\|casual\|power DURATION=0 SEED=` |
 | Pause a cohort (Simpson's paradox) | run `make traffic COHORT=casual` and `make traffic COHORT=power` in two terminals, stop one |
 | Inner loop (<1s) | `make check` — every golden case through both live services, with value diffs |

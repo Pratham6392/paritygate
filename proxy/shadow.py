@@ -119,13 +119,14 @@ class ShadowRunner:
     def submit(self, exchange: PrimaryExchange) -> None:
         """Schedule a comparison without blocking the caller."""
         if self._slots.locked():
-            self._spawn(self._save(Comparison(OUTCOME_DROPPED, exchange.tags(), detail="shadow_queue_full")))
+            dropped = Comparison(OUTCOME_DROPPED, exchange.tags(), exchange.request_id, detail="shadow_queue_full")
+            self._spawn(self._save(dropped))
             return
         self._spawn(self._run(exchange))
 
-    def record_skipped(self, raw_body: bytes, cohort: str | None, detail: str) -> None:
+    def record_skipped(self, request_id: str, raw_body: bytes, cohort: str | None, detail: str) -> None:
         tags = frozenset(request_tags(raw_body) | cohort_tag(cohort))
-        self._spawn(self._save(Comparison(OUTCOME_SKIPPED, tags, detail=detail)))
+        self._spawn(self._save(Comparison(OUTCOME_SKIPPED, tags, request_id, detail=detail)))
 
     async def drain(self) -> None:
         """Wait for in-flight comparisons (called on shutdown)."""
@@ -149,7 +150,12 @@ class ShadowRunner:
 
     async def _compare(self, exchange: PrimaryExchange) -> Comparison:
         tags = exchange.tags()
-        base = {"tags": tags, "v1_status": exchange.v1.status, "v1_latency_ms": exchange.v1_latency_ms}
+        base = {
+            "tags": tags,
+            "request_id": exchange.request_id,
+            "v1_status": exchange.v1.status,
+            "v1_latency_ms": exchange.v1_latency_ms,
+        }
         if exchange.v1.status >= FIRST_SERVER_ERROR:
             return Comparison(OUTCOME_SKIPPED, detail="v1_server_error", **base)
 

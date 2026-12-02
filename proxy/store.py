@@ -27,11 +27,13 @@ TOP_FINGERPRINTS_LIMIT = 10
 TOP_TAGS_PER_FINGERPRINT = 4
 PERCENT = 100.0
 SQLITE_TIMEOUT_S = 5.0
+MAX_RECENT = 200
 
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS comparisons (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     created_at       REAL    NOT NULL,
+    request_id       TEXT,
     outcome          TEXT    NOT NULL CHECK (outcome IN ({", ".join(f"'{o}'" for o in OUTCOMES)})),
     detail           TEXT,
     fingerprint_id   TEXT,
@@ -53,12 +55,23 @@ CREATE TABLE IF NOT EXISTS comparison_tags (
     PRIMARY KEY (comparison_id, tag)
 );
 """
+# Columns added after the first release, created on older databases by _migrate().
+_ADDED_COLUMNS = {"request_id": "TEXT"}
+_POST_MIGRATION_SQL = "CREATE INDEX IF NOT EXISTS idx_comparisons_request ON comparisons (request_id);"
+# One row per comparison with its tags folded into a comma-separated string.
+_ROW_SELECT = (
+    "SELECT c.id, c.created_at, c.request_id, c.outcome, c.detail, c.fingerprint_id, c.stage, c.section, c.kind,"
+    " c.first_diff_index, c.length_delta, c.v1_status, c.v2_status, c.v1_latency_ms, c.v2_latency_ms,"
+    " (SELECT GROUP_CONCAT(t.tag, ',') FROM comparison_tags t WHERE t.comparison_id = c.id) AS tags"
+    " FROM comparisons c"
+)
 
 
 @dataclass(frozen=True)
 class Comparison:
     outcome: str
     tags: frozenset[str] = field(default_factory=frozenset)
+    request_id: str | None = None  # random correlation id minted by the proxy, never user data
     detail: str | None = None
     divergence: Divergence | None = None
     v1_status: int | None = None
@@ -89,6 +102,15 @@ class ParityStore:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.executescript(_SCHEMA)
+            self._migrate()
+            self._conn.executescript(_POST_MIGRATION_SQL)
+
+    def _migrate(self) -> None:
+        """Add columns introduced after a database was created. Existing rows keep NULL."""
+        existing = {row["name"] for row in self._conn.execute("PRAGMA table_info(comparisons)")}
+        for column, sql_type in _ADDED_COLUMNS.items():
+            if column not in existing:
+                self._conn.execute(f"ALTER TABLE comparisons ADD COLUMN {column} {sql_type}")
 
     def close(self) -> None:
         with self._lock:
@@ -100,6 +122,7 @@ class ParityStore:
         d = comparison.divergence
         row = (
             time.time() if now is None else now,
+            comparison.request_id,
             comparison.outcome,
             comparison.detail,
             d.fingerprint_id if d else None,
@@ -115,9 +138,9 @@ class ParityStore:
         )
         with self._lock, self._conn:
             cursor = self._conn.execute(
-                "INSERT INTO comparisons (created_at, outcome, detail, fingerprint_id, stage, section, kind,"
-                " first_diff_index, length_delta, v1_status, v2_status, v1_latency_ms, v2_latency_ms)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO comparisons (created_at, request_id, outcome, detail, fingerprint_id, stage, section,"
+                " kind, first_diff_index, length_delta, v1_status, v2_status, v1_latency_ms, v2_latency_ms)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 row,
             )
             self._conn.executemany(
@@ -135,6 +158,34 @@ class ParityStore:
     def _query(self, sql: str, params: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
         with self._lock:
             return self._conn.execute(sql, params).fetchall()
+
+    @staticmethod
+    def _comparison_row(row: sqlite3.Row) -> dict[str, Any]:
+        record = dict(row)
+        record["tags"] = sorted(record["tags"].split(",")) if record["tags"] else []
+        return record
+
+    def recent(self, limit: int, tag: str | None = None, outcome: str | None = None) -> list[dict[str, Any]]:
+        """The newest comparisons first, optionally only those with a tag and/or an outcome."""
+        if not 1 <= limit <= MAX_RECENT:
+            raise ValueError(f"limit must be between 1 and {MAX_RECENT}")
+        if outcome is not None and outcome not in OUTCOMES:
+            raise ValueError(f"unknown outcome {outcome!r}")
+        clauses, params = [], []
+        if tag is not None:
+            clauses.append("EXISTS (SELECT 1 FROM comparison_tags f WHERE f.comparison_id = c.id AND f.tag = ?)")
+            params.append(tag)
+        if outcome is not None:
+            clauses.append("c.outcome = ?")
+            params.append(outcome)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = self._query(f"{_ROW_SELECT}{where} ORDER BY c.id DESC LIMIT ?", (*params, limit))
+        return [self._comparison_row(row) for row in rows]
+
+    def find(self, request_id: str) -> dict[str, Any] | None:
+        """The comparison for one proxied request, or None while it is still in flight."""
+        rows = self._query(f"{_ROW_SELECT} WHERE c.request_id = ? ORDER BY c.id DESC LIMIT 1", (request_id,))
+        return self._comparison_row(rows[0]) if rows else None
 
     def outcome_counts(self, since: float) -> dict[str, Any]:
         rows = self._query(
@@ -168,7 +219,10 @@ class ParityStore:
             {
                 **dict(row),
                 "avg_length_delta": round(row["avg_length_delta"] or 0, 2),
-                "top_tags": self.fingerprint_tags(row["fingerprint_id"], since, TOP_TAGS_PER_FINGERPRINT),
+                # A fingerprint not seen in the window still shows what it used to hit.
+                "top_tags": self.fingerprint_tags(
+                    row["fingerprint_id"], since if row["count_window"] else 0.0, TOP_TAGS_PER_FINGERPRINT
+                ),
             }
             for row in rows
         ]
