@@ -1,150 +1,144 @@
 # ParityGate
 
-A laptop-sized AI prompt gateway, written first in Python and then migrated to
-Rust **while live shadow traffic proves the two behave identically**. It builds
-every idea from Anthropic's
-[migrating an API to Rust](https://www.anthropic.com/research/migrating-api-to-rust)
-article: shadow traffic, run-once-and-replay for a nondeterministic LLM, no double
-billing, checkpoint diffing, privacy-safe fingerprints, and three verification loops.
+A small project for practicing a risky kind of change: rewriting a live service in
+another language without changing what it does.
+
+There's an LLM gateway API written in Python, and a port of it in Rust. To check the
+port, every request goes to the Python service as normal, and a copy is replayed
+against the Rust service in the background. The two results are compared step by
+step, and a dashboard shows where they disagree.
+
+It's based on Anthropic's write-up on
+[migrating an API to Rust](https://www.anthropic.com/research/migrating-api-to-rust),
+scaled down so the whole thing runs on a laptop.
+
+## How it works
 
 ```
- traffic generator ──► SHADOW PROXY :8000 ──► v1 Python :8001 ──► mock LLM :8003 (called ONCE)
-  (messy prompts,          │  returns v1's answer to the client       │  bills to SQLite ledger
-   emojis, tools)          │                                          ▼
-                           └─(background)─► v2 Rust :8002 /internal/replay
-                                            same request bytes + the SAME recorded LLM reply,
-                                            dry run, never bills
-                                                     │
-                            blind verifier ◄─────────┘  compares 4 checkpoints + response,
-                                 │                      stores only {stage, path, index, Δlen, tags}
-                                 ▼
-                     data/parity.db ──► dashboard  /  make next (agent brief)  /  CI parity gate
+client ──▶ proxy :8000 ──▶ Python v1 :8001 ──▶ mock LLM :8003
+              │              (real answer, billed)
+              │
+              └── in the background ──▶ Rust v2 :8002
+                  same request + the same LLM reply
+                  (no LLM call, no billing)
+                              │
+                  compare both results ──▶ SQLite ──▶ dashboard
 ```
 
-## Quickstart
+1. The proxy forwards the request to the Python service and returns its answer to
+   the client straight away.
+2. Python calls the LLM once. The proxy keeps a copy of that reply.
+3. The proxy replays the original request bytes, plus the recorded LLM reply, against
+   Rust. Rust never calls the LLM, so the model's randomness can't cause false
+   differences. It also never writes to the billing table, so nobody is charged twice.
+4. Both services report what they produced at each of four steps: validate input,
+   resolve settings, build the prompt, parse the LLM output. The proxy finds the
+   first step where they differ.
+5. Only the location of a difference gets stored (step, field path, character index,
+   length change), along with a few yes/no tags such as "has emoji" or "uses tools".
+   Request text never reaches the database.
 
-Needs Python 3.10+ and a Rust toolchain (`brew install rust` or rustup).
+Each distinct location gets an ID, so a thousand failures caused by one bug show up
+as a single row on the dashboard.
+
+## The API
+
+`POST /v1/messages` takes a chat request (messages, an optional system prompt, tools,
+thinking mode, prompt caching, max_tokens) and returns the reply, any tool calls and
+the cost. The full contract, including the order of validation checks and every error
+code, is in [docs/contract.md](docs/contract.md).
+
+The Python service has five quirks on purpose. They're the kind of behaviour that's
+easy to miss when porting:
+
+- `json.dumps` escapes non-ASCII characters, so an emoji in tool arguments comes out
+  as `\u` escape codes rather than the raw character.
+- With thinking mode on, a `max_tokens` below 100 is silently raised to 150.
+- Trailing whitespace is stripped from the system prompt, but only when prompt
+  caching is on.
+- The `web_search` tool description is fetched from a config endpoint on every
+  request.
+- Cost uses Python's `round()`, which rounds half to even (2.5 becomes 2).
+
+## What happened during the port
+
+The first Rust version passed 21 of 25 tests. All four failures were the rounding
+quirk, so that was fixed and the tests went green. Under live traffic, though, it
+matched Python on only 76% of requests: the other quirks only show up with certain
+combinations of input, which the tests didn't cover. Rotating the tool config then
+exposed the hardcoded description.
+
+Every difference was fixed the same way: add a test case that reproduces it, watch it
+fail, fix the Rust code, restart. After four fixes the match rate was 100% on fresh
+traffic. Each step is its own commit, and the first draft is tagged `v2-naive` if you
+want to watch it fail.
+
+Rust used about 9x less CPU per request on the replay path and about 26x less on the
+live path (`make bench`). Raw throughput isn't a fair comparison here, since both are
+limited by the single-process mock LLM.
+
+## Running it
+
+You need Python 3.10+ and a Rust toolchain.
 
 ```bash
-make setup      # venv + deps + release build of v2
-make up         # start mock LLM, v1, v2, proxy (detached; logs in .run/logs)
-make traffic    # 20 req/s of messy traffic through the proxy (Ctrl-C to stop)
-make dashboard  # http://127.0.0.1:8000/dashboard
-make down       # stop everything
+make setup     # virtualenv, Python deps, release build of the Rust service
+make up        # start all four services in the background
+make traffic   # send 20 requests/second of generated traffic (Ctrl-C to stop)
 ```
 
-`make help` lists every target. `make status` shows what is running.
+Then open http://localhost:8000/dashboard, and run `make down` when you're done.
 
-## Operating it
+The dashboard shows the overall match rate, a live feed of requests with their result,
+the list of differences found, and match rates broken down by request type. There's
+also a form for sending a single request and seeing Python's answer next to Rust's
+verdict.
 
-| Task | Command |
-|---|---|
-| Start / stop / inspect | `make up`, `make down`, `make status`, `make logs` |
-| See it | open http://localhost:8000/dashboard — status, live request feed, bug list |
-| Try one request by hand | dashboard → **Try a request** (presets for each quirk); shows Python's answer and Rust's verdict |
-| Verdict for one request (API) | `curl localhost:8000/api/comparisons/<x-request-id>` |
-| Send traffic | `make traffic RPS=20 COHORT=all\|casual\|power DURATION=0 SEED=` |
-| Pause a cohort (Simpson's paradox) | run `make traffic COHORT=casual` and `make traffic COHORT=power` in two terminals, stop one |
-| Inner loop (<1s) | `make check` — every golden case through both live services, with value diffs |
-| Outer loop | `make next` — top fingerprint as an agent brief; `claude -p "$(make -s next)"` |
-| Rebuild + restart v2 only | `make restart-v2` |
-| Catch hardcoded config | `make rotate-tool-config` |
-| Tests | `make test` (pytest + cargo test) |
-| CI ratchet locally | `make ci-guardrails BASE=main` |
-| Parity gate | `python -m tools.parity_gate --min-parity 100` |
-| Benchmark | `make bench` (or `python -m tools.bench --path /internal/replay`) |
-| Clear dashboard history | `make reset` (or the button) |
-| Wipe everything | `make clean` |
+Other commands:
 
-Ports and wiring are environment variables, all optional:
-`PARITYGATE_{PROXY,V1,V2,MOCK}_PORT`, `PARITYGATE_UPSTREAM_URL`, `PARITYGATE_V1_URL`,
-`PARITYGATE_V2_URL`, `PARITYGATE_PARITY_DB`, `PARITYGATE_BILLING_DB`,
-`PARITYGATE_SHADOW_TIMEOUT_S`, `PARITYGATE_MAX_INFLIGHT_SHADOW`,
-`MOCK_MIN_LATENCY_MS`, `MOCK_MAX_LATENCY_MS`, `MOCK_FAILURE_RATE`.
-
-## How each article idea maps to code
-
-| Idea | Where |
-|---|---|
-| A 4-stage Messages API | `v1_python/stages/` ↔ `v2_rust/src/stages/` (validate, settings, prompt_build, output_parse) |
-| Run once, replay | `proxy/app.py` records v1's LLM reply; `proxy/shadow.py` replays it to v2's `/internal/replay` |
-| No double billing | only `v1_python/billing.py` writes; replay never bills; v2 refuses `PARITYGATE_V2_DRY_RUN=false` |
-| Checkpointing | each stage emits a checkpoint; `proxy/verifier.py` stops at the first stage that differs |
-| Privacy-safe fingerprints | verifier returns only stage, schema path (`tool_calls[*].arguments`), index, length delta; non-schema keys are redacted; tags are booleans (`proxy/features.py`) |
-| Inner loop | `tools/check_parity.py` |
-| Outer loop | `tools/next_fingerprint.py` → agent → `make restart-v2` → dashboard |
-| Memory loop + CI ratchet | `CLAUDE.md`, `ci/check_locked_golden.py` (golden cases append-only), `ci/check_dual_change.py`, `.github/workflows/` |
-| Load shedding | shadow work is bounded (`PARITYGATE_MAX_INFLIGHT_SHADOW`); overflow is recorded as `dropped`, never slows live traffic |
-
-## The five planted Python quirks
-
-| Quirk | v1 | What a naive Rust port does |
-|---|---|---|
-| Emoji escaping | `json.dumps` → `ensure_ascii` `\uXXXX` escapes | `serde_json` writes raw UTF-8 |
-| Flag collision | thinking + `max_tokens < 100` → silently 150 | keeps 40 |
-| Hidden whitespace | `system.rstrip()` only when `prompt_caching` | never strips |
-| Dynamic tool config | fetches `web_search` description per request | hardcodes it |
-| Banker's rounding | `round(2.5) == 2` | `.round()` gives 3 |
-
-The full behavioural contract is in [docs/contract.md](docs/contract.md).
-
-## What actually happened (git history)
-
-Each step is a commit, so you can replay it: `git checkout v2-naive -- v2_rust && make restart-v2`.
-
-| Commit / tag | Golden tests | Live shadow parity |
-|---|---|---|
-| `v2-naive`: first port | 21/25 (all failures: rounding) | — |
-| `v2-tests-green`: rounding fixed | **25/25 green** | **76%**: 3 fingerprints |
-| after `make rotate-tool-config` | still green | **71%**: a 4th fingerprint (hardcoded description) |
-| fix `settings › max_tokens` | 26/26 | fingerprint → 0, but parity *drops* to 65%: fixing it unmasked requests that also diverge later (the verifier reports the first divergence only) |
-| fix tool config, whitespace, escaping | 30/30 | **100%** on 748 comparisons, after another rotation |
-
-Benchmark (`make bench`, M-series laptop, concurrency 32). Throughput is limited by the
-shared single-process Python mock LLM, so CPU per request is the meaningful number:
-
-| path | v1 CPU s / 1k req | v2 CPU s / 1k req |
-|---|---|---|
-| `/internal/replay` | 0.80 | 0.09 (≈9×) |
-| `/v1/messages` (live, v1 also writes the ledger) | 3.43 | 0.13 (≈26×) |
-
-## Break it on purpose (Phase 4)
-
-```bash
-git checkout -b demo/v1-only
-# change any v1 behaviour, e.g. DEFAULT_MAX_TOKENS in v1_python/contract.py
-git commit -am "v1: new default"
-make ci-guardrails BASE=main     # FAIL: v1_python changed but v2_rust/src did not
-make check                       # after `make up`: v1 and v2 now diverge
-git checkout main && git branch -D demo/v1-only
+```
+make check               run every test case through both services, print the diffs
+make next                describe the most common difference, ready for a coding agent
+make restart-v2          rebuild and restart only the Rust service
+make test                Python and Rust test suites
+make bench               compare CPU use and latency of the two services
+make rotate-tool-config  change the web_search description
+make help                everything else
 ```
 
-Editing a recorded golden case fails the same way (`ci/check_locked_golden.py`).
+## Test cases and CI
+
+`tests/golden/cases/` holds pairs of requests and LLM replies, together with the
+output Python produced for them. Both implementations have to reproduce these exactly.
+New cases are recorded from the Python service with
+`python -m tools.record_golden <file>`.
+
+Two checks run on pull requests:
+
+- Existing test cases can't be edited or deleted, only added. Otherwise the easiest
+  way to make a failing port pass would be to change the expected output.
+- A change under `v1_python/` has to come with a change under `v2_rust/src/`.
+
+Each check can be overridden with a PR label when a person decides it's fine. The main
+CI workflow also starts both services, sends traffic, and fails if the match rate is
+below 100%.
+
+`CLAUDE.md` has the rules for coding agents working on the port.
 
 ## Layout
 
 ```
-v1_python/        legacy service (FastAPI): contract, stages/, pipeline, billing, replay
-v2_rust/          Rust port (axum + serde): same module layout, tests/golden.rs
-mock_upstream/    nondeterministic mock LLM + rotating tool-config endpoint
-proxy/            shadow proxy, blind verifier, feature tags, SQLite store
-dashboard/        single-page live dashboard (served by the proxy)
-traffic/          cohort-based messy traffic generator
-tools/            devctl, check_parity, next_fingerprint, record_golden, parity_gate, bench
-tests/            pytest suites + golden/cases/*.json (append-only)
-ci/               guardrail scripts used by .github/workflows/guardrails.yml
+v1_python/      Python service (FastAPI)
+v2_rust/        Rust service (axum, serde), one file per step like the Python side
+proxy/          proxy, comparison logic, SQLite storage
+dashboard/      single-page dashboard served by the proxy
+mock_upstream/  fake LLM and tool-config endpoint
+traffic/        traffic generator
+tools/          process manager and helper scripts
+tests/          Python tests and the golden test cases
+ci/             scripts used by the GitHub workflows
+docs/           API contract
 ```
 
-## Troubleshooting
-
-- **`port … already in use`**: something else holds the port; change it with `PARITYGATE_*_PORT`
-  or stop it. `make status` shows which service.
-- **Dashboard banner "can't reach the proxy"**: `make up`, then `make logs`.
-- **`shadow_error: v2_unreachable`**: v2 is down or restarting. Those rows are excluded from
-  parity, by design.
-- **`make next` shows a fixed fingerprint**: it uses a 60s window; send fresh traffic.
-
-## Security notes
-
-Everything binds to 127.0.0.1. The debug header and `/internal/*` routes are internal
-protocol: the proxy never forwards a client's debug header, but v1 and v2 should not be exposed directly.
+Everything listens on 127.0.0.1. The `/internal` routes are meant for the proxy only
+and shouldn't be exposed.
